@@ -1,0 +1,163 @@
+// Unit tests for client-side parameter binding.
+
+import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:test/test.dart';
+
+void main() {
+  // ─── formatValue ────────────────────────────────────────────────────────────
+
+  group('formatValue', () {
+    test('null → NULL', () => expect(formatValue(null), equals('NULL')));
+    test('bool true → 1', () => expect(formatValue(true), equals('1')));
+    test('bool false → 0', () => expect(formatValue(false), equals('0')));
+    test('int', () => expect(formatValue(42), equals('42')));
+    test('negative int', () => expect(formatValue(-7), equals('-7')));
+    test('double', () => expect(formatValue(3.14), equals('3.14')));
+    test('string plain', () => expect(formatValue('hello'), equals("'hello'")));
+    test('string with single quote', () {
+      expect(formatValue("it's"), equals(r"'it\'s'"));
+    });
+    test('string with backslash', () {
+      expect(formatValue(r'a\b'), equals(r"'a\\b'"));
+    });
+    test('DateTime UTC → toDateTime literal', () {
+      final dt = DateTime.utc(2024, 3, 15, 10, 30, 0);
+      expect(formatValue(dt), equals("toDateTime('2024-03-15 10:30:00')"));
+    });
+    test('List of ints', () {
+      expect(formatValue([1, 2, 3]), equals('[1, 2, 3]'));
+    });
+    test('List of strings', () {
+      expect(formatValue(['a', 'b']), equals("['a', 'b']"));
+    });
+    test('Map → map(k, v) literal', () {
+      expect(formatValue({'a': 1, 'b': 2}), equals("map('a', 1, 'b', 2)"));
+    });
+    test('GroupSet → parenthesised tuple', () {
+      expect(formatValue(const GroupSet([1, 2, 3])), equals('(1, 2, 3)'));
+    });
+    test('ArraySet → square-bracket list', () {
+      expect(formatValue(const ArraySet([1, 2])), equals('[1, 2]'));
+    });
+  });
+
+  // ─── positional binding ───────────────────────────────────────────────────
+
+  group('bind positional (?)', () {
+    test('single arg', () {
+      expect(bind('SELECT ?', [42]), equals('SELECT 42'));
+    });
+
+    test('multiple args', () {
+      expect(bind('SELECT ?, ?', [1, 'foo']),
+          equals("SELECT 1, 'foo'"));
+    });
+
+    test('string escaping in bind', () {
+      expect(bind("SELECT ?", ["it's"]), equals(r"SELECT 'it\'s'"));
+    });
+
+    test('? inside string literal is not replaced', () {
+      expect(bind("SELECT '?', ?", [99]), equals("SELECT '?', 99"));
+    });
+
+    test('null arg', () {
+      expect(bind('SELECT ?', [null]), equals('SELECT NULL'));
+    });
+
+    test('no args returns query unchanged', () {
+      expect(bind('SELECT 1'), equals('SELECT 1'));
+    });
+
+    test('throws on too many positional args', () {
+      expect(() => bind('SELECT ?', [1, 2]), throwsArgumentError);
+    });
+
+    test('throws on too few positional args', () {
+      expect(() => bind('SELECT ?, ?', [1]), throwsArgumentError);
+    });
+
+    test('escaped \\? becomes literal ?', () {
+      expect(bind(r'SELECT \?, ?', [42]), equals('SELECT ?, 42'));
+    });
+  });
+
+  // ─── numeric binding ─────────────────────────────────────────────────────
+
+  group('bind numeric (\$N)', () {
+    test('single arg', () {
+      expect(bind(r'SELECT $1', [42]), equals('SELECT 42'));
+    });
+
+    test('out-of-order usage', () {
+      expect(bind(r'SELECT $2, $1', ['b', 'a']),
+          equals("SELECT 'a', 'b'"));
+    });
+
+    test('repeated usage', () {
+      expect(bind(r'SELECT $1 + $1', [5]), equals('SELECT 5 + 5'));
+    });
+
+    test('throws on out-of-range index', () {
+      expect(() => bind(r'SELECT $2', [1]), throwsArgumentError);
+    });
+  });
+
+  // ─── named binding ────────────────────────────────────────────────────────
+
+  group('bind named (@name)', () {
+    test('single named param', () {
+      expect(bind('SELECT @v', {'v': 99}), equals('SELECT 99'));
+    });
+
+    test('multiple named params', () {
+      expect(bind('SELECT @a + @b', {'a': 1, 'b': 2}),
+          equals('SELECT 1 + 2'));
+    });
+
+    test('string named param', () {
+      expect(bind('SELECT @s', {'s': 'hello'}), equals("SELECT 'hello'"));
+    });
+
+    test('@ inside single-quote string not replaced', () {
+      expect(bind("SELECT '@v', @v", {'v': 1}), equals("SELECT '@v', 1"));
+    });
+
+    test('throws on missing named arg', () {
+      expect(() => bind('SELECT @missing', {}), throwsArgumentError);
+    });
+  });
+
+  // Placeholder-detection edge cases: a `?` is only a placeholder in "raw"
+  // context, never inside identifiers, comments, or string literals.
+  group('placeholder context edge cases', () {
+    test('backtick-quoted identifier hides its ?', () {
+      expect(bind('SELECT `a?b`, ?', [1]), equals('SELECT `a?b`, 1'));
+    });
+
+    test('nested block comments track depth', () {
+      expect(bind('/* /* x ? */ y */ SELECT ?', [1]),
+          equals('/* /* x ? */ y */ SELECT 1'));
+    });
+
+    test('# single-line comment hides its ?', () {
+      expect(bind('SELECT ? # and ? here', [1]),
+          equals('SELECT 1 # and ? here'));
+    });
+
+    test('#! single-line comment hides its ?', () {
+      expect(bind('#! shebang ?\nSELECT ?', [1]),
+          equals('#! shebang ?\nSELECT 1'));
+    });
+
+    test('doubled single-quote stays inside the string literal', () {
+      expect(bind("SELECT 'O''Reilly ?', ?", [1]),
+          equals("SELECT 'O''Reilly ?', 1"));
+    });
+
+    test('-- single-line comment hides its ?', () {
+      expect(bind('SELECT ? -- trailing ?\n', [1]),
+          equals('SELECT 1 -- trailing ?\n'));
+    });
+  });
+}

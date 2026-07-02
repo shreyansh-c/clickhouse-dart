@@ -1,0 +1,34 @@
+// Nothing — ClickHouse null-type. Stores zero bytes; every row is null.
+
+import '../protocol/buffer.dart';
+import '../protocol/reader.dart';
+import 'column.dart';
+
+class NothingColumn extends Column {
+  @override
+  final String name;
+
+  int _rowCount = 0;
+
+  NothingColumn(this.name);
+
+  @override
+  String get type => 'Nothing';
+  @override
+  int get rowCount => _rowCount;
+
+  @override
+  Future<void> decode(ClickHouseReader reader, int rows) async {
+    _rowCount = rows;
+  }
+
+  @override
+  void encode(ClickHouseBuffer buffer) {}
+
+  @override
+  dynamic valueAt(int i) => null;
+  @override
+  void reset() => _rowCount = 0;
+  @override
+  void addValue(dynamic value) => _rowCount++;
+}

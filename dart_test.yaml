@@ -1,0 +1,6 @@
+tags:
+  integration: {}
+
+# Integration tests talk to a real ClickHouse server.
+# Run one file at a time to avoid connection-count / async-buffer race conditions.
+concurrency: 1
