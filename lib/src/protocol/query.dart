@@ -21,7 +21,7 @@ void encodeQuery({
   String? spanId,
   String? traceState,
   int? traceFlags,
-  Map<String, dynamic> settings = const {},
+  Map<String, Object?> settings = const {},
   Map<String, String> parameters = const {},
 }) {
   buf.writeString(queryId);
@@ -58,19 +58,29 @@ void encodeQuery({
   }
 }
 
-// Marks a setting value as "custom" (is_important = false, is_custom = true).
-// Custom settings are passed to ClickHouse and forwarded to MergeTree without
-// validation.
-class CustomSetting {
-  final String value;
-  const CustomSetting(this.value);
+// A query setting value with explicit wire semantics. A plain value passed in
+// the settings map (int/bool/String) is treated as an [ImportantSetting].
+sealed class Setting {
+  const Setting();
+
+  // Wraps a raw settings-map value: an existing [Setting] passes through;
+  // anything else becomes an [ImportantSetting].
+  factory Setting.from(Object? value) =>
+      value is Setting ? value : ImportantSetting(value);
 }
 
-// Marks a setting value as "important" (is_important = true).
-// ClickHouse will fail if it doesn't recognise the setting.
-class ImportantSetting {
-  final dynamic value;
+// Marks a setting as "important" (is_important = true). ClickHouse fails if it
+// doesn't recognise the setting. This is the default for plain values.
+final class ImportantSetting extends Setting {
+  final Object? value;
   const ImportantSetting(this.value);
+}
+
+// Marks a setting as "custom" (is_important = false, is_custom = true). Custom
+// settings are passed to ClickHouse and forwarded to MergeTree without validation.
+final class CustomSetting extends Setting {
+  final String value;
+  const CustomSetting(this.value);
 }
 
 const int _settingFlagImportant = 0x01;
@@ -82,36 +92,35 @@ const int _settingFlagCustom = 0x02;
 void _encodeSettings(
   ClickHouseBuffer buf, {
   required int revision,
-  required Map<String, dynamic> settings,
+  required Map<String, Object?> settings,
 }) {
   for (final entry in settings.entries) {
     buf.writeString(entry.key);
+    final setting = Setting.from(entry.value);
     if (revision > dbmsMinRevisionWithSettingsSerializedAsStrings) {
       // New format: flags varint + string value.
-      final v = entry.value;
-      if (v is CustomSetting) {
-        // Custom settings flow through Field::restoreFromDump; not important by default.
-        buf.writeUVarInt(_settingFlagCustom);
-        final escaped = v.value.replaceAll("'", "\\'");
-        buf.writeString("'$escaped'");
-      } else if (v is ImportantSetting) {
-        buf.writeUVarInt(_settingFlagImportant);
-        buf.writeString(v.value.toString());
-      } else {
-        // Regular setting: default flag = important.
-        buf.writeUVarInt(_settingFlagImportant);
-        buf.writeString(v.toString());
+      switch (setting) {
+        case CustomSetting(:final value):
+          // Custom settings flow through Field::restoreFromDump; not important.
+          buf.writeUVarInt(_settingFlagCustom);
+          buf.writeString("'${value.replaceAll("'", "\\'")}'");
+        case ImportantSetting(:final value):
+          buf.writeUVarInt(_settingFlagImportant);
+          buf.writeString(value.toString());
       }
     } else {
       // Old protocol: only int and bool are supported.
-      final v = entry.value;
-      if (v is int) {
-        buf.writeUVarInt(v);
-      } else if (v is bool) {
-        buf.writeUVarInt(v ? 1 : 0);
+      final raw = switch (setting) {
+        ImportantSetting(:final value) => value,
+        CustomSetting(:final value) => value,
+      };
+      if (raw is int) {
+        buf.writeUVarInt(raw);
+      } else if (raw is bool) {
+        buf.writeUVarInt(raw ? 1 : 0);
       } else {
         throw ArgumentError(
-            'query setting "${entry.key}" has unsupported data type ${v.runtimeType} '
+            'query setting "${entry.key}" has unsupported data type ${raw.runtimeType} '
             'for old protocol (revision $revision)');
       }
     }

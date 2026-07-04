@@ -1,7 +1,9 @@
 
+import 'package:meta/meta.dart';
 import 'constants.dart';
 import 'reader.dart';
 
+@immutable
 class Progress {
   final int rows;
   final int bytes;
@@ -21,6 +23,19 @@ class Progress {
     required this.wroteBytes,
     required this.elapsedNanoseconds,
   });
+  @override
+  bool operator ==(Object other) =>
+      other is Progress &&
+      rows == other.rows &&
+      bytes == other.bytes &&
+      totalRows == other.totalRows &&
+      wroteRows == other.wroteRows &&
+      wroteBytes == other.wroteBytes &&
+      elapsedNanoseconds == other.elapsedNanoseconds;
+
+  @override
+  int get hashCode => Object.hash(rows, bytes, totalRows, wroteRows, wroteBytes, elapsedNanoseconds);
+
 
   // Convenience: truncated to microseconds. Use [elapsedNanoseconds] for the
   // full server-reported precision.

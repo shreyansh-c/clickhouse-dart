@@ -7,7 +7,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class IPv6Column extends Column {
+class IPv6Column extends Column<String> {
   @override
   final String name;
   // Store raw 16-byte arrays internally; format on valueAt()
@@ -42,7 +42,7 @@ class IPv6Column extends Column {
   void reset() => _data.clear();
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     final s = (value as String?) ?? '::';
     _data.add(_parseIPv6(s));
   }

@@ -10,7 +10,7 @@ import 'column.dart';
 
 // ── Time ─────────────────────────────────────────────────────────────────────
 
-class TimeColumn extends Column {
+class TimeColumn extends Column<Duration> {
   @override
   final String name;
 
@@ -49,7 +49,7 @@ class TimeColumn extends Column {
   void reset() => _seconds.clear();
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value == null) {
       _seconds.add(0);
     } else if (value is Duration) {
@@ -64,7 +64,7 @@ class TimeColumn extends Column {
 
 // ── Time64 ───────────────────────────────────────────────────────────────────
 
-class Time64Column extends Column {
+class Time64Column extends Column<Duration> {
   @override
   final String name;
 
@@ -144,7 +144,7 @@ class Time64Column extends Column {
   void reset() => _ticks.clear();
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value == null) {
       _ticks.add(0);
     } else if (value is Duration) {

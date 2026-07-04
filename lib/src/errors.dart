@@ -1,9 +1,13 @@
 // Structured exception types callers can match on with `e is OpError` etc.,
 // rather than parsing generic message strings.
 
+/// Common supertype for every error thrown by this driver. Catch
+/// `ClickHouseError` to handle any driver-level failure uniformly.
+abstract interface class ClickHouseError implements Exception {}
+
 // OpError carries an operation name plus column context. Returned from
 // operations that fail with column context (insert/append/scan).
-class OpError implements Exception {
+class OpError implements ClickHouseError {
   final String op;
   final String columnName;
   final Object err;
@@ -17,7 +21,7 @@ class OpError implements Exception {
 
 // ColumnConverterError — returned when a Dart value cannot be converted to the
 // target ClickHouse column type. Carries the operation, a hint, and from/to types.
-class ColumnConverterError implements Exception {
+class ColumnConverterError implements ClickHouseError {
   final String op;
   final String hint;
   final String from;
@@ -38,7 +42,7 @@ class ColumnConverterError implements Exception {
 
 // BlockError.
 // Wraps errors encountered while encoding/decoding a Block.
-class BlockError implements Exception {
+class BlockError implements ClickHouseError {
   final String op;
   final String columnName;
   final Object err;
@@ -53,14 +57,14 @@ class BlockError implements Exception {
 // Sentinel exceptions for common driver-level error conditions.
 // These are designed to be matched via `is`, so callers can write
 // `catch (e) { if (e is ErrAcquireConnTimeout) { … } }`.
-class ErrAcquireConnTimeout implements Exception {
+class ErrAcquireConnTimeout implements ClickHouseError {
   const ErrAcquireConnTimeout();
   @override
   String toString() => 'clickhouse: acquire connection timeout. '
       'You can increase the number of max open connection or the dial timeout';
 }
 
-class ErrConnectionClosed implements Exception {
+class ErrConnectionClosed implements ClickHouseError {
   const ErrConnectionClosed();
   @override
   String toString() => 'clickhouse: connection is closed';
@@ -68,39 +72,39 @@ class ErrConnectionClosed implements Exception {
 
 // Batch sentinels extend StateError for backwards compat with code that
 // expects a [StateError]; matchers like `throwsStateError` keep working.
-class ErrBatchAlreadySent extends StateError {
+class ErrBatchAlreadySent extends StateError implements ClickHouseError {
   ErrBatchAlreadySent() : super('clickhouse: batch has already been sent');
 }
 
-class ErrBatchInvalid extends StateError {
+class ErrBatchInvalid extends StateError implements ClickHouseError {
   ErrBatchInvalid()
       : super('clickhouse: batch is invalid. check appended data is correct');
 }
 
-class ErrBatchNotSent extends StateError {
+class ErrBatchNotSent extends StateError implements ClickHouseError {
   ErrBatchNotSent() : super('clickhouse: batch is not sent');
 }
 
-class ErrBindMixedParamsFormats implements Exception {
+class ErrBindMixedParamsFormats implements ClickHouseError {
   const ErrBindMixedParamsFormats();
   @override
   String toString() =>
       'clickhouse [bind]: mixed named, numeric or positional parameters';
 }
 
-class ErrServerUnexpectedData implements Exception {
+class ErrServerUnexpectedData implements ClickHouseError {
   const ErrServerUnexpectedData();
   @override
   String toString() => 'code: 101, message: Unexpected packet Data received from client';
 }
 
-class ErrUnsupportedServerRevision implements Exception {
+class ErrUnsupportedServerRevision implements ClickHouseError {
   const ErrUnsupportedServerRevision();
   @override
   String toString() => 'clickhouse: unsupported server revision';
 }
 
-class BatchAbortedException implements Exception {
+class BatchAbortedException implements ClickHouseError {
   const BatchAbortedException();
   @override
   String toString() => 'clickhouse: batch aborted';

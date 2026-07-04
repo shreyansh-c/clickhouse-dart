@@ -6,7 +6,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class IPv4Column extends Column {
+class IPv4Column extends Column<String> {
   @override
   final String name;
   final List<String> _data = [];
@@ -50,5 +50,5 @@ class IPv4Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as String?) ?? '0.0.0.0');
+  void addValue(Object? value) => _data.add((value as String?) ?? '0.0.0.0');
 }

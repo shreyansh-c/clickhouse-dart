@@ -18,7 +18,7 @@ const int _dynamicSerializationVersion = 3;
 const int _dynamicDeprecatedVersion = 1;
 const int _variantNullDiscriminator = 255;
 
-class DynamicColumn extends Column {
+class DynamicColumn extends Column<Object?> {
   @override
   final String name;
   final String _typeName;
@@ -26,7 +26,7 @@ class DynamicColumn extends Column {
 
   int _serializationVersion = 0;
   int _totalTypes = 0; // version 3: null index = totalTypes
-  final List<Column> _columns = [];
+  final List<Column<Object?>> _columns = [];
   final List<String> _typeNames = [];
   final List<int> _discriminators = [];
   final List<int> _offsets = [];
@@ -174,7 +174,7 @@ class DynamicColumn extends Column {
   }
 
   @override
-  dynamic valueAt(int i) {
+  Object? valueAt(int i) {
     final disc = _discriminators[i];
     final nullIndex = _serializationVersion == _dynamicDeprecatedVersion
         ? _variantNullDiscriminator
@@ -275,7 +275,7 @@ class DynamicColumn extends Column {
     }
     _columns
       ..clear()
-      ..addAll(sortedColumns.cast<Column>());
+      ..addAll(sortedColumns.cast<Column<Object?>>());
     for (int i = 0; i < _discriminators.length; i++) {
       final d = _discriminators[i];
       if (d >= 0) _discriminators[i] = discMap[d];
@@ -329,7 +329,7 @@ class DynamicColumn extends Column {
 
   // Append a value with an explicit ClickHouse type.
   // The type name is added on first use, creating the sub-column lazily.
-  void addValueWithType(dynamic value, String chType) {
+  void addValueWithType(Object? value, String chType) {
     if (value == null) {
       _discriminators.add(-1);
       _offsets.add(0);
@@ -348,7 +348,7 @@ class DynamicColumn extends Column {
   }
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value == null) {
       _discriminators.add(-1);
       _offsets.add(0);
@@ -380,7 +380,7 @@ class DynamicColumn extends Column {
         '(use addValueWithType(value, chType) to specify the target type)');
   }
 
-  static String? _inferType(dynamic v) {
+  static String? _inferType(Object? v) {
     if (v is int) return 'Int64';
     if (v is double) return 'Float64';
     if (v is bool) return 'Bool';

@@ -3,7 +3,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class BoolColumn extends Column {
+class BoolColumn extends Column<bool> {
   @override
   final String name;
   final List<bool> _data = [];
@@ -35,5 +35,5 @@ class BoolColumn extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as bool?) ?? false);
+  void addValue(Object? value) => _data.add((value as bool?) ?? false);
 }

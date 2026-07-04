@@ -21,7 +21,7 @@ class ExternalTable {
   }
 
   // Appends a row; values must match the column order added via [addColumn].
-  void addRow(List<dynamic> values) {
+  void addRow(List<Object?> values) {
     if (values.length != _block.columns.length) {
       throw ArgumentError(
           'ExternalTable "$name": expected ${_block.columns.length} values, got ${values.length}');

@@ -2,6 +2,8 @@
 // Used by DateTime/DateTime64 for timezone application, by Dynamic / JSON
 // for flat-vs-deprecated wire-format selection, and by future column types.
 
+import 'server_version.dart';
+
 class ServerContext {
   final int revision;
   final int versionMajor;
@@ -22,10 +24,12 @@ class ServerContext {
   // Effective timezone for DateTime decoding: userTimezone wins if set.
   String get effectiveTimezone => userTimezone ?? timezone;
 
+  // The server version as a comparable value object.
+  ServerVersion get version =>
+      ServerVersion(versionMajor, versionMinor, versionPatch);
+
   // ClickHouse 25.6+ uses the flat (v3) serialization for Dynamic/JSON.
-  bool get supportsFlatDynamicJSON =>
-      versionMajor > 25 ||
-      (versionMajor == 25 && versionMinor >= 6);
+  bool get supportsFlatDynamicJSON => version >= const ServerVersion(25, 6);
 
   ServerContext withUserTimezone(String? tz) => ServerContext(
         revision: revision,

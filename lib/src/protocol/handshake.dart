@@ -1,7 +1,9 @@
 
+import 'package:meta/meta.dart';
 import 'buffer.dart';
 import 'constants.dart';
 import 'reader.dart';
+import 'server_version.dart';
 
 // Encodes the ClientHandshake (client name, version, protocol revision).
 void encodeClientHandshake(ClickHouseBuffer buf) {
@@ -11,6 +13,7 @@ void encodeClientHandshake(ClickHouseBuffer buf) {
   buf.writeUVarInt(clientTcpProtocolVersion);
 }
 
+@immutable
 class ServerHandshake {
   final String name;
   final String displayName;
@@ -29,6 +32,20 @@ class ServerHandshake {
     required this.revision,
     required this.timezone,
   });
+  @override
+  bool operator ==(Object other) =>
+      other is ServerHandshake &&
+      name == other.name &&
+      displayName == other.displayName &&
+      versionMajor == other.versionMajor &&
+      versionMinor == other.versionMinor &&
+      versionPatch == other.versionPatch &&
+      revision == other.revision &&
+      timezone == other.timezone;
+
+  @override
+  int get hashCode => Object.hash(name, displayName, versionMajor, versionMinor, versionPatch, revision, timezone);
+
 
   // Zero-value handshake, used when the server terminates the handshake with
   // EndOfStream (no hello).
@@ -40,6 +57,10 @@ class ServerHandshake {
         versionPatch = 0,
         revision = 0,
         timezone = 'UTC';
+
+  // The server version as a comparable value object.
+  ServerVersion get version =>
+      ServerVersion(versionMajor, versionMinor, versionPatch);
 
   @override
   String toString() =>

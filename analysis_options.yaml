@@ -15,6 +15,11 @@ include: package:lints/recommended.yaml
 
 linter:
   rules:
+    # Prefer Object? over dynamic (Effective Dart): keeps static type-safety and
+    # avoids dynamic dispatch. The driver surfaces values as Object? and offers
+    # typed accessors (Rows.get<T> / row2..row4) for the cast at the edge.
+    avoid_dynamic_calls: true
+    avoid_annotating_with_dynamic: true
     # Disabled: this driver deliberately backs clean public/named parameters
     # (e.g. `ClickHousePool(maxLifetime: ...)`, `DateTimeColumn(sc: ...)`) with
     # private fields (`_maxLifetime`, `_sc`). Dart forbids named parameters that

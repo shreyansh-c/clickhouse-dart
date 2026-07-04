@@ -18,31 +18,18 @@ import 'city_hash.dart';
 import 'lz4.dart' as lz4;
 
 enum CompressionMethod {
-  none,
-  lz4,
-  lz4hc,
-  zstd,
-  gzip,
-  deflate,
-  brotli,
-}
+  none(0x82), // unused for none — block is sent raw
+  lz4(0x82),
+  lz4hc(0x82),
+  zstd(0x90),
+  gzip(0x95),
+  deflate(0x96),
+  brotli(0x97);
 
-int methodWireByte(CompressionMethod m) {
-  switch (m) {
-    case CompressionMethod.none:
-      return 0x82; // unused for none — block is sent raw
-    case CompressionMethod.lz4:
-    case CompressionMethod.lz4hc:
-      return 0x82;
-    case CompressionMethod.zstd:
-      return 0x90;
-    case CompressionMethod.gzip:
-      return 0x95;
-    case CompressionMethod.deflate:
-      return 0x96;
-    case CompressionMethod.brotli:
-      return 0x97;
-  }
+  const CompressionMethod(this.wireByte);
+
+  // The method byte written into the compression frame header.
+  final int wireByte;
 }
 
 // A pluggable codec for ZSTD / Brotli (which require external pub packages).
@@ -105,7 +92,7 @@ void writeCompressedFrame(
 
   final frame = Uint8List(_compressHeaderSize + compressed.length);
   final bd = ByteData.sublistView(frame);
-  frame[0] = methodWireByte(method);
+  frame[0] = method.wireByte;
   bd.setUint32(1, compressedSize, Endian.little);
   bd.setUint32(5, uncompressedSize, Endian.little);
   frame.setRange(9, frame.length, compressed);

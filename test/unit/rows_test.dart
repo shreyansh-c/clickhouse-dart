@@ -54,4 +54,49 @@ void main() {
       expect(keys, containsAll(['id', 'name']));
     });
   });
+
+  group('Rows typed access', () {
+    test('get<T> / getByName<T> return the typed value', () async {
+      final rows = makeRows();
+      await rows.next();
+      expect(rows.get<int>(0), equals(1));
+      expect(rows.get<String>(1), equals('Alice'));
+      expect(rows.getByName<int>('id'), equals(1));
+      expect(rows.getByName<String>('name'), equals('Alice'));
+      await rows.close();
+    });
+
+    test('get<T> throws on the wrong type', () async {
+      final rows = makeRows();
+      await rows.next();
+      expect(() => rows.get<String>(0), throwsA(isA<TypeError>()));
+      await rows.close();
+    });
+
+    test('tryGet<T> returns a nullable value', () async {
+      final rows = makeRows();
+      await rows.next();
+      expect(rows.tryGet<int>(0), equals(1));
+      expect(rows.tryGetByName<String>('name'), equals('Alice'));
+      await rows.close();
+    });
+
+    test('operator [] by index and by name', () async {
+      final rows = makeRows();
+      await rows.next();
+      expect(rows[0], equals(1));
+      expect(rows['name'], equals('Alice'));
+      expect(() => rows[3.14], throwsArgumentError);
+      await rows.close();
+    });
+
+    test('row2 destructures into a typed record', () async {
+      final rows = makeRows();
+      await rows.next();
+      final (id, name) = rows.row2<int, String>();
+      expect(id, equals(1));
+      expect(name, equals('Alice'));
+      await rows.close();
+    });
+  });
 }

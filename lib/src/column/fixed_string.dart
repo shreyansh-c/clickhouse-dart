@@ -7,7 +7,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class FixedStringColumn extends Column {
+class FixedStringColumn extends Column<Uint8List> {
   @override
   final String name;
 
@@ -46,7 +46,7 @@ class FixedStringColumn extends Column {
   void reset() => _data.clear();
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     final padded = Uint8List(size);
     if (value == null) {
       // zero bytes

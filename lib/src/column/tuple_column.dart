@@ -7,12 +7,12 @@ import 'column.dart';
 import 'map_column.dart' show splitTopLevelParams;
 import 'registry.dart';
 
-class TupleColumn extends Column {
+class TupleColumn extends Column<Object?> {
   @override
   final String name;
 
   final String _typeName;
-  final List<Column> _columns;
+  final List<Column<Object?>> _columns;
   final List<String> _fieldNames; // empty string = unnamed field
   final bool _isNamed;
 
@@ -30,7 +30,7 @@ class TupleColumn extends Column {
     if (parts.isEmpty) {
       throw ArgumentError('clickhouse: empty Tuple type "$typeName"');
     }
-    final columns = <Column>[];
+    final columns = <Column<Object?>>[];
     final names = <String>[];
     for (final part in parts) {
       // Named element: "fieldname TypeName" — name has no '('
@@ -63,7 +63,7 @@ class TupleColumn extends Column {
   @override
   int get rowCount => _columns.isEmpty ? 0 : _columns.first.rowCount;
 
-  List<Column> get columns => _columns;
+  List<Column<Object?>> get columns => _columns;
   List<String> get fieldNames => _fieldNames;
   bool get isNamed => _isNamed;
 
@@ -82,9 +82,9 @@ class TupleColumn extends Column {
   }
 
   @override
-  dynamic valueAt(int i) {
+  Object? valueAt(int i) {
     if (_isNamed) {
-      final result = <String, dynamic>{};
+      final result = <String, Object?>{};
       for (int j = 0; j < _columns.length; j++) {
         result[_fieldNames[j]] = _columns[j].valueAt(i);
       }
@@ -101,7 +101,7 @@ class TupleColumn extends Column {
   }
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value is Map) {
       if (_isNamed) {
         // Validate every required field is present.

@@ -13,6 +13,7 @@ export 'src/bind.dart'
         ClickHouseStringable;
 export 'src/errors.dart'
     show
+        ClickHouseError,
         OpError,
         ColumnConverterError,
         BlockError,
@@ -33,6 +34,7 @@ export 'src/connection.dart'
         ClientInfo,
         ClickHouseLogger,
         GetJwtFunc;
+export 'src/column/geo.dart' show GeoPoint;
 export 'src/external_table.dart' show ExternalTable;
 export 'src/pool.dart' show ClickHousePool, PoolStats;
 export 'src/rows.dart' show Rows, ColumnType;
@@ -42,5 +44,6 @@ export 'src/protocol/handshake.dart' show ServerHandshake;
 export 'src/protocol/log.dart' show ServerLog, ProfileEvent;
 export 'src/protocol/profile_info.dart' show ProfileInfo;
 export 'src/protocol/progress.dart' show Progress;
-export 'src/protocol/query.dart' show CustomSetting, ImportantSetting;
+export 'src/protocol/query.dart' show Setting, CustomSetting, ImportantSetting;
 export 'src/protocol/server_context.dart' show ServerContext;
+export 'src/protocol/server_version.dart' show ServerVersion;

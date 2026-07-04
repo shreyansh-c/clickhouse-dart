@@ -99,4 +99,32 @@ void main() {
       expect(p.elapsed.inMicroseconds, equals(1999));
     });
   });
+
+  group('common ClickHouseError supertype', () {
+    test('every driver error is a ClickHouseError and an Exception', () {
+      final errors = <Object>[
+        OpError('op', 'c', 'e'),
+        const ColumnConverterError(op: 'o', from: 'a', to: 'b'),
+        BlockError('op', 'c', 'e'),
+        const ErrAcquireConnTimeout(),
+        const ErrConnectionClosed(),
+        ErrBatchAlreadySent(),
+        ErrBatchInvalid(),
+        ErrBatchNotSent(),
+        const ErrBindMixedParamsFormats(),
+        const ErrServerUnexpectedData(),
+        const ErrUnsupportedServerRevision(),
+        const BatchAbortedException(),
+      ];
+      for (final e in errors) {
+        expect(e, isA<ClickHouseError>(), reason: '${e.runtimeType}');
+        expect(e, isA<Exception>(), reason: '${e.runtimeType}');
+      }
+    });
+
+    test('batch sentinels remain StateErrors (back-compat)', () {
+      expect(ErrBatchAlreadySent(), isA<StateError>());
+      expect(ErrBatchInvalid(), isA<StateError>());
+    });
+  });
 }

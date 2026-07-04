@@ -19,7 +19,7 @@
 // Named wraps a value with a SQL parameter name for `@name` binding.
 class NamedValue {
   final String name;
-  final dynamic value;
+  final Object? value;
   const NamedValue(this.name, this.value);
 }
 
@@ -36,13 +36,13 @@ class NamedDateValue {
 
 // GroupSet renders as a parenthesised SQL tuple: `(v1, v2, ...)`.
 class GroupSet {
-  final List<dynamic> values;
+  final List<Object?> values;
   const GroupSet(this.values);
 }
 
 // ArraySet renders as a SQL array literal: `[v1, v2, ...]`.
 class ArraySet {
-  final List<dynamic> values;
+  final List<Object?> values;
   const ArraySet(this.values);
 }
 
@@ -56,20 +56,20 @@ abstract class ClickHouseStringable {
 // Bind args into [query] and return the interpolated SQL string.
 //
 // [args] can be:
-//   - A [Map<String, dynamic>] for named binding (@name).
-//   - A [List<dynamic>] for positional (?) or numeric ($1) binding.
+//   - A [Map<String, Object?>] for named binding (@name).
+//   - A [List<Object?>] for positional (?) or numeric ($1) binding.
 //   - A [List<NamedValue>] / [List<NamedDateValue>] for named binding.
 //   - Omitted / null — returns [query] unchanged.
 //
 // Throws [ArgumentError] if there are unmatched placeholders.
-String bind(String query, [dynamic args]) {
+String bind(String query, [Object? args]) {
   if (args == null) return query;
-  if (args is Map<String, dynamic>) return _bindNamed(query, args);
+  if (args is Map<String, Object?>) return _bindNamed(query, args);
   if (args is List) {
     if (args.isEmpty) return query;
     // Detect named-style args (list of NamedValue/NamedDateValue).
     if (args.every((v) => v is NamedValue || v is NamedDateValue)) {
-      final map = <String, dynamic>{};
+      final map = <String, Object?>{};
       for (final v in args) {
         if (v is NamedValue) {
           map[v.name] = v.value;
@@ -82,13 +82,13 @@ String bind(String query, [dynamic args]) {
     if (_hasNumeric(query)) return _bindNumeric(query, args);
     return _bindPositional(query, args);
   }
-  throw ArgumentError('bind: args must be a List or Map<String, dynamic>');
+  throw ArgumentError('bind: args must be a List or Map<String, Object?>');
 }
 
 // ─── formatValue ─────────────────────────────────────────────────────────────
 
 // Format a single value as a SQL literal.
-String formatValue(dynamic v) {
+String formatValue(Object? v) {
   if (v == null) return 'NULL';
   if (v is bool) return v ? '1' : '0';
   if (v is int) return v.toString();
@@ -386,7 +386,7 @@ String _bindNumeric(String query, List args) {
   return buf.toString();
 }
 
-String _bindNamed(String query, Map<String, dynamic> args) {
+String _bindNamed(String query, Map<String, Object?> args) {
   final buf = StringBuffer();
   final state = _State();
   int lastCopy = 0;

@@ -2,7 +2,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class StringColumn extends Column {
+class StringColumn extends Column<String> {
   @override
   final String name;
   final List<String> _data = [];
@@ -33,5 +33,5 @@ class StringColumn extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as String?) ?? '');
+  void addValue(Object? value) => _data.add((value as String?) ?? '');
 }

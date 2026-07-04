@@ -88,7 +88,7 @@ import 'column.dart';
   return (iv: iv, vi: vi);
 }
 
-abstract class _EnumColumnBase extends Column {
+abstract class _EnumColumnBase extends Column<String> {
   @override
   final String name;
   final String _typeName;
@@ -113,7 +113,7 @@ abstract class _EnumColumnBase extends Column {
   String valueAt(int i) => _vi[_data[i]] ?? _data[i].toString();
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value is String) {
       final v = _iv[value];
       if (v == null) {

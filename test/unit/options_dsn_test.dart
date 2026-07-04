@@ -63,4 +63,32 @@ void main() {
           throwsArgumentError);
     });
   });
+
+  group('ClickHouseOptions.copyWith', () {
+    test('overrides the given fields and preserves the rest', () {
+      const base = ClickHouseOptions(
+        host: 'h',
+        port: 9001,
+        database: 'db',
+        username: 'u',
+        password: 'p',
+        compress: true,
+      );
+      final c = base.copyWith(username: 'other', password: 'secret');
+      expect(c.username, equals('other'));
+      expect(c.password, equals('secret'));
+      // Untouched fields carry over.
+      expect(c.host, equals('h'));
+      expect(c.port, equals(9001));
+      expect(c.database, equals('db'));
+      expect(c.compress, isTrue);
+    });
+
+    test('no arguments returns an equivalent copy', () {
+      const base = ClickHouseOptions(host: 'x', port: 1234);
+      final c = base.copyWith();
+      expect(c.host, equals('x'));
+      expect(c.port, equals(1234));
+    });
+  });
 }

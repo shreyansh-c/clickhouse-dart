@@ -6,13 +6,13 @@ import '../protocol/server_context.dart';
 import 'column.dart';
 import 'registry.dart';
 
-class MapColumn extends Column {
+class MapColumn extends Column<Map<Object?, Object?>> {
   @override
   final String name;
 
   final String _typeName;
-  final Column _keys;
-  final Column _values;
+  final Column<Object?> _keys;
+  final Column<Object?> _values;
   final List<int> _offsets = []; // cumulative key-value counts per row
 
   MapColumn(this.name, this._typeName, this._keys, this._values);
@@ -58,10 +58,10 @@ class MapColumn extends Column {
   }
 
   @override
-  Map<dynamic, dynamic> valueAt(int i) {
+  Map<Object?, Object?> valueAt(int i) {
     final start = i > 0 ? _offsets[i - 1] : 0;
     final end = _offsets[i];
-    final result = <dynamic, dynamic>{};
+    final result = <Object?, Object?>{};
     for (int j = start; j < end; j++) {
       result[_keys.valueAt(j)] = _values.valueAt(j);
     }
@@ -76,8 +76,8 @@ class MapColumn extends Column {
   }
 
   @override
-  void addValue(dynamic value) {
-    final map = (value as Map<dynamic, dynamic>?) ?? const {};
+  void addValue(Object? value) {
+    final map = (value as Map<Object?, Object?>?) ?? const {};
     final prev = _offsets.isEmpty ? 0 : _offsets.last;
     _offsets.add(prev + map.length);
     for (final entry in map.entries) {

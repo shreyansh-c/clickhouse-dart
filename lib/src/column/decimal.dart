@@ -7,7 +7,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class DecimalColumn extends Column {
+class DecimalColumn extends Column<String> {
   @override
   final String name;
   @override
@@ -78,7 +78,7 @@ class DecimalColumn extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add(value?.toString() ?? '0');
+  void addValue(Object? value) => _data.add(value?.toString() ?? '0');
 }
 
 // ── BigInt helpers ────────────────────────────────────────────────────────────

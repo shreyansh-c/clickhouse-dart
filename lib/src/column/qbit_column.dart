@@ -7,7 +7,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class QBitColumn extends Column {
+class QBitColumn extends Column<Object?> {
   @override
   final String name;
   final String _typeName;
@@ -33,13 +33,13 @@ class QBitColumn extends Column {
   }
 
   @override
-  dynamic valueAt(int i) => null;
+  Object? valueAt(int i) => null;
 
   @override
   void reset() {}
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     throw UnsupportedError('clickhouse: QBit column "$name" is not supported for writing.');
   }
 }

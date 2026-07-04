@@ -16,10 +16,10 @@ void main() {
   test('Point literal returns [lon, lat]', () async {
     final rows = await conn.query("SELECT CAST((1.5, 2.5), 'Point') AS p");
     await rows.next();
-    final p = rows.valueAt(0) as List;
+    final p = rows.valueAt(0) as GeoPoint;
     await rows.close();
-    expect(p[0], closeTo(1.5, 1e-9));
-    expect(p[1], closeTo(2.5, 1e-9));
+    expect(p.lon, closeTo(1.5, 1e-9));
+    expect(p.lat, closeTo(2.5, 1e-9));
   });
 
   test('Point round-trip via table', () async {
@@ -28,10 +28,10 @@ void main() {
       await conn.exec('INSERT INTO test_point VALUES ((3.14, 2.71))');
       final rows = await conn.query('SELECT p FROM test_point');
       await rows.next();
-      final p = rows.valueAt(0) as List;
+      final p = rows.valueAt(0) as GeoPoint;
       await rows.close();
-      expect(p[0], closeTo(3.14, 1e-6));
-      expect(p[1], closeTo(2.71, 1e-6));
+      expect(p.lon, closeTo(3.14, 1e-6));
+      expect(p.lat, closeTo(2.71, 1e-6));
     });
   });
 
@@ -45,7 +45,7 @@ void main() {
       final ring = rows.valueAt(0) as List;
       await rows.close();
       expect(ring.length, equals(5));
-      expect((ring[0] as List)[0], closeTo(0.0, 1e-9));
+      expect((ring[0] as GeoPoint).lon, closeTo(0.0, 1e-9));
     });
   });
 

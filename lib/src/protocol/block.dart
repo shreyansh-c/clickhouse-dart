@@ -9,18 +9,18 @@ import 'server_context.dart';
 
 class Block {
   final List<String> columnNames;
-  final List<Column> columns;
+  final List<Column<Object?>> columns;
 
   Block({
     List<String>? columnNames,
-    List<Column>? columns,
+    List<Column<Object?>>? columns,
   })  : columnNames = columnNames ?? [],
         columns = columns ?? [];
 
   int get rows => columns.isEmpty ? 0 : columns.first.rowCount;
 
   // Adds a new column to this block (used by ExternalTable to build schema).
-  void addColumn(String colName, Column col) {
+  void addColumn(String colName, Column<Object?> col) {
     columnNames.add(colName);
     columns.add(col);
   }
@@ -70,7 +70,7 @@ class Block {
     }
 
     final columnNames = <String>[];
-    final columns = <Column>[];
+    final columns = <Column<Object?>>[];
 
     for (int i = 0; i < numCols; i++) {
       final colName = await reader.readString();

@@ -6,7 +6,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class Float32Column extends Column {
+class Float32Column extends Column<double> {
   @override
   final String name;
   final List<double> _data = [];
@@ -41,7 +41,7 @@ class Float32Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value == null) {
       _data.add(0.0);
     } else {
@@ -50,7 +50,7 @@ class Float32Column extends Column {
   }
 }
 
-class Float64Column extends Column {
+class Float64Column extends Column<double> {
   @override
   final String name;
   final List<double> _data = [];
@@ -85,7 +85,7 @@ class Float64Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value == null) {
       _data.add(0.0);
     } else {

@@ -7,7 +7,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class UUIDColumn extends Column {
+class UUIDColumn extends Column<String> {
   @override
   final String name;
 
@@ -41,7 +41,7 @@ class UUIDColumn extends Column {
   void reset() => _data.clear();
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value == null) {
       _data.add(Uint8List(16));
     } else if (value is Uint8List) {

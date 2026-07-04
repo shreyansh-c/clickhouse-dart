@@ -1,11 +1,13 @@
 // Rows iterates over the result of a SELECT query.
 
 import 'dart:async';
+import 'package:meta/meta.dart';
 
 import 'column/column.dart';
 import 'protocol/block.dart';
 
 // Structured column metadata returned by [Rows.columnTypes].
+@immutable
 class ColumnType {
   final String name;
   final String databaseTypeName; // e.g. "Nullable(DateTime64(3, 'UTC'))"
@@ -20,6 +22,18 @@ class ColumnType {
     this.precision,
     this.scale,
   });
+  @override
+  bool operator ==(Object other) =>
+      other is ColumnType &&
+      name == other.name &&
+      databaseTypeName == other.databaseTypeName &&
+      nullable == other.nullable &&
+      precision == other.precision &&
+      scale == other.scale;
+
+  @override
+  int get hashCode => Object.hash(name, databaseTypeName, nullable, precision, scale);
+
 
   @override
   String toString() =>
@@ -28,7 +42,7 @@ class ColumnType {
 
 class Rows {
   final List<String> columnNames;
-  final List<Column> _firstBlockColumns;
+  final List<Column<Object?>> _firstBlockColumns;
 
   // Column-name → index map, built lazily from columnNames.
   late final Map<String, int> _nameIndex = {
@@ -39,12 +53,21 @@ class Rows {
   int _rowIndex = -1;
   final StreamIterator<Block> _it;
   bool _done = false;
-  void Function()? _onClose;
 
   final Future<void>? _bgFuture;
   // Lazy provider for the totals block — populated by the connection in
   // response to a `WITH TOTALS` packet.
   final Block? Function()? _totalsBlockProvider;
+
+  // Cleanup resources, released by [close] or — as a best-effort safety net —
+  // when an abandoned Rows is garbage-collected via [_finalizer].
+  late final _RowsResources _res;
+
+  // Backstop for a Rows dropped without close(): releases the connection so it
+  // isn't stranded. Finalizer callbacks are NOT guaranteed to run (Dart makes
+  // no promise), so this is only a safety net — always call close() explicitly.
+  static final Finalizer<_RowsResources> _finalizer =
+      Finalizer((res) => res.release());
 
   Rows({
     required Block firstBlock,
@@ -57,10 +80,12 @@ class Rows {
         _currentBlock = firstBlock,
         _it = StreamIterator(stream),
         _bgFuture = bgFuture,
-        _onClose = onClose,
-        _totalsBlockProvider = totalsBlockProvider;
+        _totalsBlockProvider = totalsBlockProvider {
+    _res = _RowsResources(_it, _bgFuture, onClose);
+    _finalizer.attach(this, _res, detach: this);
+  }
 
-  void setOnClose(void Function() cb) => _onClose = cb;
+  void setOnClose(void Function() cb) => _res.onClose = cb;
 
   // True once the result has been fully consumed or [close]d. Used by the
   // connection to detect an abandoned (still-open) result before starting a
@@ -86,28 +111,63 @@ class Rows {
   // (after `next()`) is valid, rather than peeking ahead for available data.
   bool get hasData => !_done && _rowIndex >= 0 && _rowIndex < _currentBlock.rows;
 
-  dynamic valueAt(int col) => _currentBlock.columns[col].valueAt(_rowIndex);
-
-  dynamic valueByName(String name) {
+  int _indexOf(String name) {
     final i = _nameIndex[name];
     if (i == null) throw ArgumentError('unknown column "$name"');
-    return valueAt(i);
+    return i;
   }
 
-  List<dynamic> get currentRow => [
+  // ── Untyped access (back-compat) ────────────────────────────────────────────
+
+  Object? valueAt(int col) => _currentBlock.columns[col].valueAt(_rowIndex);
+
+  Object? valueByName(String name) => valueAt(_indexOf(name));
+
+  /// Map/List-style access: `row[0]` (by index) or `row['name']` (by name).
+  /// Returns an untyped value — use [get] / [tryGet] for a typed result.
+  Object? operator [](Object key) {
+    if (key is int) return valueAt(key);
+    if (key is String) return valueAt(_indexOf(key));
+    throw ArgumentError(
+        'Rows[] key must be an int index or String name, got ${key.runtimeType}');
+  }
+
+  // ── Typed access ────────────────────────────────────────────────────────────
+
+  /// The value at column [col] cast to [T]. Throws if the value is null or not
+  /// a [T]; use [tryGet] for nullable columns.
+  T get<T>(int col) => valueAt(col) as T;
+
+  /// The value at column [col] as a nullable [T] (null when the column is null).
+  T? tryGet<T>(int col) => valueAt(col) as T?;
+
+  /// The value of the named column cast to [T].
+  T getByName<T>(String name) => get<T>(_indexOf(name));
+
+  /// The value of the named column as a nullable [T].
+  T? tryGetByName<T>(String name) => tryGet<T>(_indexOf(name));
+
+  /// Reads the leading columns as a typed record, e.g.
+  /// `final (id, name) = rows.row2<int, String>();`.
+  (A, B) row2<A, B>() => (get<A>(0), get<B>(1));
+  (A, B, C) row3<A, B, C>() => (get<A>(0), get<B>(1), get<C>(2));
+  (A, B, C, D) row4<A, B, C, D>() =>
+      (get<A>(0), get<B>(1), get<C>(2), get<D>(3));
+
+  List<Object?> get currentRow => [
         for (int i = 0; i < _currentBlock.columns.length; i++)
           _currentBlock.columns[i].valueAt(_rowIndex),
       ];
 
-  Map<String, dynamic> toMap() => {
+  Map<String, Object?> toMap() => {
         for (int i = 0; i < columnNames.length; i++)
           columnNames[i]: _currentBlock.columns[i].valueAt(_rowIndex),
       };
 
-  T scanStruct<T>(T Function(Map<String, dynamic> row) factory) =>
+  T scanStruct<T>(T Function(Map<String, Object?> row) factory) =>
       factory(toMap());
 
-  void scan(List<dynamic> dest) {
+  void scan(List<Object?> dest) {
     if (dest.length != columnNames.length) {
       throw ArgumentError(
           'scan: expected ${columnNames.length} destinations, got ${dest.length}');
@@ -119,7 +179,7 @@ class Rows {
 
   // WITH TOTALS — returns the row of the totals block, or null if the query
   // didn't include `WITH TOTALS`.
-  Map<String, dynamic>? get totals {
+  Map<String, Object?>? get totals {
     final tb = _totalsBlockProvider?.call();
     if (tb == null || tb.rows == 0) return null;
     return {
@@ -137,7 +197,7 @@ class Rows {
     ];
   }
 
-  static ColumnType _columnTypeOf(String name, Column col) {
+  static ColumnType _columnTypeOf(String name, Column<Object?> col) {
     final t = col.type;
     final nullable = t.startsWith('Nullable(');
     int? precision;
@@ -162,10 +222,29 @@ class Rows {
   Future<void> close() async {
     if (_done) return;
     _done = true;
-    await _it.cancel();
-    if (_bgFuture != null) {
-      await _bgFuture.catchError((_) {});
+    _finalizer.detach(this);
+    await _res.release();
+  }
+}
+
+// Holds the resources a [Rows] must release (its stream iterator, background
+// packet-reader future, and connection-release callback). [release] is
+// idempotent so it's safe to call from both close() and the GC finalizer.
+class _RowsResources {
+  final StreamIterator<Block> it;
+  final Future<void>? bgFuture;
+  void Function()? onClose;
+  bool _released = false;
+
+  _RowsResources(this.it, this.bgFuture, this.onClose);
+
+  Future<void> release() async {
+    if (_released) return;
+    _released = true;
+    await it.cancel();
+    if (bgFuture != null) {
+      await bgFuture!.catchError((_) {});
     }
-    _onClose?.call();
+    onClose?.call();
   }
 }

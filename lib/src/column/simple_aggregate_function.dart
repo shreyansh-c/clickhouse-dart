@@ -7,12 +7,12 @@ import 'column.dart';
 import 'map_column.dart' show splitTopLevelParams;
 import 'registry.dart';
 
-class SimpleAggregateFunctionColumn extends Column {
+class SimpleAggregateFunctionColumn extends Column<Object?> {
   @override
   final String name;
   @override
   final String type;
-  final Column _inner;
+  final Column<Object?> _inner;
 
   SimpleAggregateFunctionColumn(this.name, this.type, this._inner);
 
@@ -47,13 +47,13 @@ class SimpleAggregateFunctionColumn extends Column {
   void encode(ClickHouseBuffer buffer) => _inner.encode(buffer);
 
   @override
-  dynamic valueAt(int i) => _inner.valueAt(i);
+  Object? valueAt(int i) => _inner.valueAt(i);
 
   @override
   void reset() => _inner.reset();
 
   @override
-  void addValue(dynamic value) => _inner.addValue(value);
+  void addValue(Object? value) => _inner.addValue(value);
 
   @override
   Future<void> readStatePrefix(ClickHouseReader reader) =>

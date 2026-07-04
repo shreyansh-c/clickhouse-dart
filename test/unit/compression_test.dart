@@ -93,11 +93,11 @@ void main() {
 
   group('method wire bytes', () {
     test('match ClickHouse spec', () {
-      expect(methodWireByte(CompressionMethod.lz4), equals(0x82));
-      expect(methodWireByte(CompressionMethod.zstd), equals(0x90));
-      expect(methodWireByte(CompressionMethod.gzip), equals(0x95));
-      expect(methodWireByte(CompressionMethod.deflate), equals(0x96));
-      expect(methodWireByte(CompressionMethod.brotli), equals(0x97));
+      expect(CompressionMethod.lz4.wireByte, equals(0x82));
+      expect(CompressionMethod.zstd.wireByte, equals(0x90));
+      expect(CompressionMethod.gzip.wireByte, equals(0x95));
+      expect(CompressionMethod.deflate.wireByte, equals(0x96));
+      expect(CompressionMethod.brotli.wireByte, equals(0x97));
     });
   });
 }

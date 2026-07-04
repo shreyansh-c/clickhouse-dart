@@ -6,13 +6,13 @@ import '../protocol/server_context.dart';
 import 'column.dart';
 import 'registry.dart';
 
-class ArrayColumn extends Column {
+class ArrayColumn extends Column<List<Object?>> {
   @override
   final String name;
 
   final String _typeName;
   final int _depth;
-  final Column _inner;
+  final Column<Object?> _inner;
   final List<List<int>> _offsets; // one list per depth level
 
   ArrayColumn._(this.name, this._typeName, this._depth, this._inner)
@@ -62,9 +62,9 @@ class ArrayColumn extends Column {
   }
 
   @override
-  dynamic valueAt(int i) => _extractLevel(i, 0);
+  List<Object?> valueAt(int i) => _extractLevel(i, 0);
 
-  List<dynamic> _extractLevel(int row, int level) {
+  List<Object?> _extractLevel(int row, int level) {
     final start = row > 0 ? _offsets[level][row - 1] : 0;
     final end = _offsets[level][row];
     if (level == _depth - 1) {
@@ -82,10 +82,10 @@ class ArrayColumn extends Column {
   }
 
   @override
-  void addValue(dynamic value) => _appendLevel(value, 0);
+  void addValue(Object? value) => _appendLevel(value, 0);
 
-  void _appendLevel(dynamic value, int level) {
-    final list = (value as List<dynamic>?) ?? const [];
+  void _appendLevel(Object? value, int level) {
+    final list = (value as List<Object?>?) ?? const [];
     final prev = _offsets[level].isEmpty ? 0 : _offsets[level].last;
     _offsets[level].add(prev + list.length);
     if (level == _depth - 1) {

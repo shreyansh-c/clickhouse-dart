@@ -6,7 +6,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class Date32Column extends Column {
+class Date32Column extends Column<DateTime> {
   @override
   final String name;
   final List<DateTime> _data = [];
@@ -50,6 +50,6 @@ class Date32Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) =>
+  void addValue(Object? value) =>
       _data.add((value as DateTime?) ?? DateTime.utc(1970));
 }

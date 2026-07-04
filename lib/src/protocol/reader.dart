@@ -5,6 +5,8 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../errors.dart';
+
 class ClickHouseReader {
   final _chunks = Queue<Uint8List>();
   int _chunkOffset = 0;
@@ -173,14 +175,14 @@ class ClickHouseReader {
   }
 }
 
-class SocketClosedException implements Exception {
+class SocketClosedException implements ClickHouseError {
   const SocketClosedException();
   @override
   String toString() => 'clickhouse: connection closed unexpectedly';
 }
 
 // Thrown when a socket read blocks longer than the configured read timeout.
-class ReadTimeoutException implements Exception {
+class ReadTimeoutException implements ClickHouseError {
   final Duration timeout;
   const ReadTimeoutException(this.timeout);
   @override

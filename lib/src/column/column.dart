@@ -3,7 +3,12 @@
 import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 
-abstract class Column {
+// [T] is the Dart type [valueAt] returns for this column (e.g. `int` for
+// `Int32Column`, `String` for `StringColumn`, `Object?` for the existential
+// composites like Array/Tuple/Variant). Writes stay permissive — [addValue]
+// takes `Object?` because many columns accept several input shapes (e.g. a
+// Point takes a `(lon, lat)` record or a `[lon, lat]` list).
+abstract class Column<T> {
   String get name;
   String get type;
   int get rowCount;
@@ -15,14 +20,14 @@ abstract class Column {
   void encode(ClickHouseBuffer buffer);
 
   // valueAt returns the Dart value at row index i.
-  dynamic valueAt(int i);
+  T valueAt(int i);
 
   // reset clears internal storage so the column can be reused.
   void reset();
 
   // addValue appends a single Dart value to this column (used for batch inserts).
   // Passing null adds a zero/default value for the column's type.
-  void addValue(dynamic value);
+  void addValue(Object? value);
 
   // readStatePrefix / writeStatePrefix — hook for columns with custom serialization
   // (e.g. LowCardinality). Default is no-op; overridden by columns that need it.

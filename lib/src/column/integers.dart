@@ -9,7 +9,7 @@ import 'column.dart';
 
 // ── UInt8 ──────────────────────────────────────────────────────────────────
 
-class UInt8Column extends Column {
+class UInt8Column extends Column<int> {
   @override
   final String name;
   final List<int> _data = [];
@@ -39,12 +39,12 @@ class UInt8Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add(((value as int?) ?? 0) & 0xFF);
+  void addValue(Object? value) => _data.add(((value as int?) ?? 0) & 0xFF);
 }
 
 // ── UInt16 ─────────────────────────────────────────────────────────────────
 
-class UInt16Column extends Column {
+class UInt16Column extends Column<int> {
   @override
   final String name;
   final List<int> _data = [];
@@ -78,12 +78,12 @@ class UInt16Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add(((value as int?) ?? 0) & 0xFFFF);
+  void addValue(Object? value) => _data.add(((value as int?) ?? 0) & 0xFFFF);
 }
 
 // ── UInt32 ─────────────────────────────────────────────────────────────────
 
-class UInt32Column extends Column {
+class UInt32Column extends Column<int> {
   @override
   final String name;
   final List<int> _data = [];
@@ -116,12 +116,12 @@ class UInt32Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as int?) ?? 0);
+  void addValue(Object? value) => _data.add((value as int?) ?? 0);
 }
 
 // ── UInt64 ─────────────────────────────────────────────────────────────────
 
-class UInt64Column extends Column {
+class UInt64Column extends Column<int> {
   @override
   final String name;
   final List<int> _data = [];
@@ -154,12 +154,12 @@ class UInt64Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as int?) ?? 0);
+  void addValue(Object? value) => _data.add((value as int?) ?? 0);
 }
 
 // ── Int8 ───────────────────────────────────────────────────────────────────
 
-class Int8Column extends Column {
+class Int8Column extends Column<int> {
   @override
   final String name;
   final List<int> _data = [];
@@ -192,12 +192,12 @@ class Int8Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as int?) ?? 0);
+  void addValue(Object? value) => _data.add((value as int?) ?? 0);
 }
 
 // ── Int16 ──────────────────────────────────────────────────────────────────
 
-class Int16Column extends Column {
+class Int16Column extends Column<int> {
   @override
   final String name;
   final List<int> _data = [];
@@ -231,12 +231,12 @@ class Int16Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as int?) ?? 0);
+  void addValue(Object? value) => _data.add((value as int?) ?? 0);
 }
 
 // ── Int32 ──────────────────────────────────────────────────────────────────
 
-class Int32Column extends Column {
+class Int32Column extends Column<int> {
   @override
   final String name;
   final List<int> _data = [];
@@ -269,12 +269,12 @@ class Int32Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as int?) ?? 0);
+  void addValue(Object? value) => _data.add((value as int?) ?? 0);
 }
 
 // ── Int64 ──────────────────────────────────────────────────────────────────
 
-class Int64Column extends Column {
+class Int64Column extends Column<int> {
   @override
   final String name;
   final List<int> _data = [];
@@ -307,7 +307,7 @@ class Int64Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as int?) ?? 0);
+  void addValue(Object? value) => _data.add((value as int?) ?? 0);
 }
 
 // ── BigInt helpers (used by 128/256-bit columns) ───────────────────────────
@@ -330,7 +330,7 @@ void _writeBigIntLE(ClickHouseBuffer buffer, BigInt value, int byteSize) {
 
 // ── UInt128 ────────────────────────────────────────────────────────────────
 
-class UInt128Column extends Column {
+class UInt128Column extends Column<BigInt> {
   @override
   final String name;
   final List<BigInt> _data = [];
@@ -365,12 +365,12 @@ class UInt128Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as BigInt?) ?? BigInt.zero);
+  void addValue(Object? value) => _data.add((value as BigInt?) ?? BigInt.zero);
 }
 
 // ── Int128 ─────────────────────────────────────────────────────────────────
 
-class Int128Column extends Column {
+class Int128Column extends Column<BigInt> {
   @override
   final String name;
   final List<BigInt> _data = [];
@@ -405,12 +405,12 @@ class Int128Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as BigInt?) ?? BigInt.zero);
+  void addValue(Object? value) => _data.add((value as BigInt?) ?? BigInt.zero);
 }
 
 // ── UInt256 ────────────────────────────────────────────────────────────────
 
-class UInt256Column extends Column {
+class UInt256Column extends Column<BigInt> {
   @override
   final String name;
   final List<BigInt> _data = [];
@@ -451,12 +451,12 @@ class UInt256Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as BigInt?) ?? BigInt.zero);
+  void addValue(Object? value) => _data.add((value as BigInt?) ?? BigInt.zero);
 }
 
 // ── Int256 ─────────────────────────────────────────────────────────────────
 
-class Int256Column extends Column {
+class Int256Column extends Column<BigInt> {
   @override
   final String name;
   final List<BigInt> _data = [];
@@ -497,5 +497,5 @@ class Int256Column extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) => _data.add((value as BigInt?) ?? BigInt.zero);
+  void addValue(Object? value) => _data.add((value as BigInt?) ?? BigInt.zero);
 }

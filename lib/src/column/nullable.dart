@@ -4,11 +4,11 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class NullableColumn extends Column {
+class NullableColumn extends Column<Object?> {
   @override
   final String name;
 
-  final Column _inner;
+  final Column<Object?> _inner;
   final List<bool> _nulls = [];
 
   NullableColumn(this.name, this._inner);
@@ -36,7 +36,7 @@ class NullableColumn extends Column {
   }
 
   @override
-  dynamic valueAt(int i) => _nulls[i] ? null : _inner.valueAt(i);
+  Object? valueAt(int i) => _nulls[i] ? null : _inner.valueAt(i);
 
   @override
   void reset() {
@@ -45,7 +45,7 @@ class NullableColumn extends Column {
   }
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     _nulls.add(value == null);
     _inner.addValue(value); // null → inner adds zero/default placeholder
   }

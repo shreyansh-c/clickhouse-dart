@@ -10,6 +10,7 @@
 //     or idle timeout.
 
 import 'dart:async';
+import 'package:meta/meta.dart';
 
 import 'batch.dart';
 import 'connection.dart';
@@ -39,6 +40,7 @@ class _IdleConn {
   void markIdle() => _idleSince = DateTime.now();
 }
 
+@immutable
 class PoolStats {
   final int open;
   final int idle;
@@ -53,6 +55,18 @@ class PoolStats {
     required this.maxIdle,
     required this.waiters,
   });
+  @override
+  bool operator ==(Object other) =>
+      other is PoolStats &&
+      open == other.open &&
+      idle == other.idle &&
+      maxOpen == other.maxOpen &&
+      maxIdle == other.maxIdle &&
+      waiters == other.waiters;
+
+  @override
+  int get hashCode => Object.hash(open, idle, maxOpen, maxIdle, waiters);
+
 
   @override
   String toString() =>
@@ -250,12 +264,12 @@ class ClickHousePool {
     String sql, {
     String? queryId,
     String? quotaKey,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
     void Function(Progress)? onProgress,
     Duration? timeout,
     List<ExternalTable>? externalTables,
-    List<dynamic>? args,
+    List<Object?>? args,
   }) async {
     final conn = await _acquire();
     try {
@@ -280,12 +294,12 @@ class ClickHousePool {
     String sql, {
     String? queryId,
     String? quotaKey,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
     void Function(Progress)? onProgress,
     Duration? timeout,
     List<ExternalTable>? externalTables,
-    List<dynamic>? args,
+    List<Object?>? args,
   }) =>
       _withConn((c) => c.exec(sql,
           queryId: queryId,
@@ -300,7 +314,7 @@ class ClickHousePool {
   Future<void> asyncInsert(
     String sql, {
     bool wait = false,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
   }) =>
       _withConn((c) => c.asyncInsert(sql,
@@ -319,7 +333,7 @@ class ClickHousePool {
     String sql, {
     String? queryId,
     String? quotaKey,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
     bool releaseConnection = false,
     bool closeOnFlush = false,

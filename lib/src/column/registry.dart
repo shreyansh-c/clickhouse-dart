@@ -37,7 +37,7 @@ import 'variant_column.dart';
 // [sc] carries server-negotiated context (timezone, version) used by columns
 // like `DateTime`, `DateTime64`, `Dynamic`, and `JSON`. Defaults to a UTC
 // revision-0 context for tests / direct construction.
-Column columnFromType(
+Column<Object?> columnFromType(
   String typeName,
   String columnName, [
   ServerContext sc = defaultServerContext,

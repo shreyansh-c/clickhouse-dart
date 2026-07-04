@@ -4,7 +4,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class NothingColumn extends Column {
+class NothingColumn extends Column<Object?> {
   @override
   final String name;
 
@@ -26,9 +26,9 @@ class NothingColumn extends Column {
   void encode(ClickHouseBuffer buffer) {}
 
   @override
-  dynamic valueAt(int i) => null;
+  Object? valueAt(int i) => null;
   @override
   void reset() => _rowCount = 0;
   @override
-  void addValue(dynamic value) => _rowCount++;
+  void addValue(Object? value) => _rowCount++;
 }

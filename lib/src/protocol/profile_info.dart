@@ -1,6 +1,8 @@
 
+import 'package:meta/meta.dart';
 import 'reader.dart';
 
+@immutable
 class ProfileInfo {
   final int rows;
   final int bytes;
@@ -17,6 +19,19 @@ class ProfileInfo {
     required this.rowsBeforeLimit,
     required this.calculatedRowsBeforeLimit,
   });
+  @override
+  bool operator ==(Object other) =>
+      other is ProfileInfo &&
+      rows == other.rows &&
+      bytes == other.bytes &&
+      blocks == other.blocks &&
+      appliedLimit == other.appliedLimit &&
+      rowsBeforeLimit == other.rowsBeforeLimit &&
+      calculatedRowsBeforeLimit == other.calculatedRowsBeforeLimit;
+
+  @override
+  int get hashCode => Object.hash(rows, bytes, blocks, appliedLimit, rowsBeforeLimit, calculatedRowsBeforeLimit);
+
 }
 
 Future<ProfileInfo> decodeProfileInfo(ClickHouseReader reader) async {

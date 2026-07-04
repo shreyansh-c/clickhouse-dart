@@ -16,12 +16,12 @@ import 'string.dart';
 const _variantNullDiscriminator = 255;
 const _supportedVariantSerializationVersion = 0;
 
-class VariantColumn extends Column {
+class VariantColumn extends Column<Object?> {
   @override
   final String name;
 
   final String _typeName;
-  final List<Column> _columns;
+  final List<Column<Object?>> _columns;
 
   final List<int> _discriminators = [];
   // _offsets[i] = index within the appropriate sub-column for row i
@@ -37,7 +37,7 @@ class VariantColumn extends Column {
     // Variant(T1, T2, T3, ...) — split at top-level commas
     final inner = typeName.substring('Variant('.length, typeName.length - 1);
     final parts = splitTopLevelParams(inner);
-    final columns = <Column>[];
+    final columns = <Column<Object?>>[];
     for (var part in parts) {
       part = part.trim();
       // Named elements like "name TypeName" — strip the name if present
@@ -115,7 +115,7 @@ class VariantColumn extends Column {
   }
 
   @override
-  dynamic valueAt(int i) {
+  Object? valueAt(int i) {
     final disc = _discriminators[i];
     if (disc == _variantNullDiscriminator) return null;
     final offset = _offsets[i];
@@ -132,7 +132,7 @@ class VariantColumn extends Column {
   }
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value == null) {
       _discriminators.add(_variantNullDiscriminator);
       _offsets.add(0);
@@ -167,7 +167,7 @@ class VariantColumn extends Column {
 // Deprecated; used internally by Dynamic serialization version 1.
 // Wire format: same as String.
 
-class SharedVariantColumn extends Column {
+class SharedVariantColumn extends Column<Object?> {
   @override
   final String name;
 
@@ -189,11 +189,11 @@ class SharedVariantColumn extends Column {
   void encode(ClickHouseBuffer buffer) => _inner.encode(buffer);
 
   @override
-  dynamic valueAt(int i) => _inner.valueAt(i);
+  Object? valueAt(int i) => _inner.valueAt(i);
 
   @override
   void reset() => _inner.reset();
 
   @override
-  void addValue(dynamic value) => _inner.addValue(value);
+  void addValue(Object? value) => _inner.addValue(value);
 }

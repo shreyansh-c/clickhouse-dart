@@ -16,7 +16,7 @@ import 'protocol/block.dart';
 // Usage: batch.addRow([Named('id', 1), Named('name', 'Alice')]);
 class Named {
   final String name;
-  final dynamic value;
+  final Object? value;
   const Named(this.name, this.value);
 }
 
@@ -34,19 +34,19 @@ ClickHouseBatch createBatch(
 
 // A view of a single column in a batch, allowing per-column value appends.
 class BatchColumn {
-  final Column _col;
+  final Column<Object?> _col;
   final ClickHouseBatch _batch;
 
   BatchColumn._(this._col, this._batch);
 
   // Appends a single value to this column.
-  void appendRow(dynamic value) {
+  void appendRow(Object? value) {
     if (_batch._sent) throw ErrBatchAlreadySent();
     _col.addValue(value);
   }
 
   // Bulk-append a list of values to this column.
-  void appendSlice(List<dynamic> values) {
+  void appendSlice(List<Object?> values) {
     if (_batch._sent) throw ErrBatchAlreadySent();
     for (final v in values) {
       _col.addValue(v);
@@ -95,10 +95,10 @@ class ClickHouseBatch {
   }
 
   // Appends one row. [values] may be positional or Named wrappers.
-  void addRow(List<dynamic> values) {
+  void addRow(List<Object?> values) {
     if (_sent) throw ErrBatchAlreadySent();
     if (values.isNotEmpty && values.first is Named) {
-      final map = <String, dynamic>{};
+      final map = <String, Object?>{};
       for (final v in values) {
         if (v is Named) map[v.name] = v.value;
       }
@@ -113,9 +113,9 @@ class ClickHouseBatch {
     }
   }
 
-  // Appends a row from a Map<String, dynamic>, keyed by column name.
+  // Appends a row from a Map<String, Object?>, keyed by column name.
   // Missing columns default to null; extra keys are ignored.
-  void appendFromMap(Map<String, dynamic> map) {
+  void appendFromMap(Map<String, Object?> map) {
     if (_sent) throw ErrBatchAlreadySent();
     for (int i = 0; i < _block.columns.length; i++) {
       _block.columns[i].addValue(map[columnNames[i]]);
@@ -123,7 +123,7 @@ class ClickHouseBatch {
   }
 
   // Append a row from a typed object via a user-supplied toMap function.
-  void appendStruct<T>(T obj, Map<String, dynamic> Function(T) toMap) {
+  void appendStruct<T>(T obj, Map<String, Object?> Function(T) toMap) {
     appendFromMap(toMap(obj));
   }
 

@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:meta/meta.dart';
 
 import 'batch.dart';
 import 'bind.dart' as bind_lib;
@@ -33,6 +34,7 @@ typedef ClickHouseLogger = void Function(
 typedef GetJwtFunc = Future<String> Function();
 
 // Caller-supplied client identification, sent as the client name.
+@immutable
 class ClientInfo {
   // Products are emitted as "name/version" pairs joined with spaces.
   final List<({String name, String version})> products;
@@ -61,7 +63,7 @@ class ClickHouseOptions {
   // Explicit compression method. When null and [compress]=true, defaults to
   // [CompressionMethod.lz4]. When [compress]=false, this is ignored.
   final CompressionMethod? compressionMethod;
-  final Map<String, dynamic> settings;
+  final Map<String, Object?> settings;
   final Duration? connectTimeout;
   final Duration? queryTimeout;
   final Duration? readTimeout;
@@ -137,6 +139,85 @@ class ClickHouseOptions {
     this.logger,
     this.dial,
   });
+
+  // Returns a copy with the given fields overridden. Non-nullable fields keep
+  // their current value when omitted; nullable fields cannot be reset to null
+  // through this method (pass a new value instead).
+  ClickHouseOptions copyWith({
+    String? host,
+    int? port,
+    List<String>? addresses,
+    ConnOpenStrategy? connOpenStrategy,
+    String? database,
+    String? username,
+    String? password,
+    bool? secure,
+    bool? skipVerify,
+    String? tlsServerName,
+    bool? compress,
+    CompressionMethod? compressionMethod,
+    Map<String, Object?>? settings,
+    Duration? connectTimeout,
+    Duration? queryTimeout,
+    Duration? readTimeout,
+    int? dsnMaxOpenConns,
+    int? dsnMaxIdleConns,
+    Duration? dsnConnMaxLifetime,
+    Duration? dsnMaxIdleConnLifetime,
+    int? dsnBlockBufferSize,
+    int? dsnMaxCompressionBuffer,
+    int? compressLevel,
+    String? initialUser,
+    String? initialAddress,
+    ClientInfo? clientInfo,
+    bool? freeBufferOnRelease,
+    String? traceId,
+    String? spanId,
+    String? traceState,
+    int? traceFlags,
+    GetJwtFunc? getJwt,
+    ClickHouseLogger? logger,
+    Future<Socket> Function(String host, int port)? dial,
+  }) {
+    return ClickHouseOptions(
+      host: host ?? this.host,
+      port: port ?? this.port,
+      addresses: addresses ?? this.addresses,
+      connOpenStrategy: connOpenStrategy ?? this.connOpenStrategy,
+      database: database ?? this.database,
+      username: username ?? this.username,
+      password: password ?? this.password,
+      secure: secure ?? this.secure,
+      skipVerify: skipVerify ?? this.skipVerify,
+      tlsServerName: tlsServerName ?? this.tlsServerName,
+      compress: compress ?? this.compress,
+      compressionMethod: compressionMethod ?? this.compressionMethod,
+      settings: settings ?? this.settings,
+      connectTimeout: connectTimeout ?? this.connectTimeout,
+      queryTimeout: queryTimeout ?? this.queryTimeout,
+      readTimeout: readTimeout ?? this.readTimeout,
+      dsnMaxOpenConns: dsnMaxOpenConns ?? this.dsnMaxOpenConns,
+      dsnMaxIdleConns: dsnMaxIdleConns ?? this.dsnMaxIdleConns,
+      dsnConnMaxLifetime: dsnConnMaxLifetime ?? this.dsnConnMaxLifetime,
+      dsnMaxIdleConnLifetime:
+          dsnMaxIdleConnLifetime ?? this.dsnMaxIdleConnLifetime,
+      dsnBlockBufferSize: dsnBlockBufferSize ?? this.dsnBlockBufferSize,
+      dsnMaxCompressionBuffer:
+          dsnMaxCompressionBuffer ?? this.dsnMaxCompressionBuffer,
+      compressLevel: compressLevel ?? this.compressLevel,
+      initialUser: initialUser ?? this.initialUser,
+      initialAddress: initialAddress ?? this.initialAddress,
+      clientInfo: clientInfo ?? this.clientInfo,
+      freeBufferOnRelease: freeBufferOnRelease ?? this.freeBufferOnRelease,
+      traceId: traceId ?? this.traceId,
+      spanId: spanId ?? this.spanId,
+      traceState: traceState ?? this.traceState,
+      traceFlags: traceFlags ?? this.traceFlags,
+      getJwt: getJwt ?? this.getJwt,
+      logger: logger ?? this.logger,
+      dial: dial ?? this.dial,
+    );
+  }
 
   // Parses a DSN in clickhouse[s]://[user[:pass]@]host[:port][/database][?key=val]
   //
@@ -294,7 +375,7 @@ class ClickHouseOptions {
     }
 
     // Classify unrecognized params: "true"/"false" → 1/0; numeric → int; else String.
-    final settings = <String, dynamic>{};
+    final settings = <String, Object?>{};
     for (final e in q.entries) {
       if (reserved.contains(e.key)) continue;
       final v = e.value;
@@ -525,44 +606,8 @@ class ClickHouseConnection {
   }
 
   static ClickHouseOptions _withAuth(
-      ClickHouseOptions src, String user, String pass) {
-    return ClickHouseOptions(
-      host: src.host,
-      port: src.port,
-      addresses: src.addresses,
-      connOpenStrategy: src.connOpenStrategy,
-      database: src.database,
-      username: user,
-      password: pass,
-      secure: src.secure,
-      skipVerify: src.skipVerify,
-      tlsServerName: src.tlsServerName,
-      compress: src.compress,
-      compressionMethod: src.compressionMethod,
-      settings: src.settings,
-      connectTimeout: src.connectTimeout,
-      queryTimeout: src.queryTimeout,
-      readTimeout: src.readTimeout,
-      dsnMaxOpenConns: src.dsnMaxOpenConns,
-      dsnMaxIdleConns: src.dsnMaxIdleConns,
-      dsnConnMaxLifetime: src.dsnConnMaxLifetime,
-      dsnMaxIdleConnLifetime: src.dsnMaxIdleConnLifetime,
-      dsnBlockBufferSize: src.dsnBlockBufferSize,
-      dsnMaxCompressionBuffer: src.dsnMaxCompressionBuffer,
-      compressLevel: src.compressLevel,
-      initialUser: src.initialUser,
-      initialAddress: src.initialAddress,
-      clientInfo: src.clientInfo,
-      freeBufferOnRelease: src.freeBufferOnRelease,
-      traceId: src.traceId,
-      spanId: src.spanId,
-      traceState: src.traceState,
-      traceFlags: src.traceFlags,
-      getJwt: src.getJwt,
-      logger: src.logger,
-      dial: src.dial,
-    );
-  }
+          ClickHouseOptions src, String user, String pass) =>
+      src.copyWith(username: user, password: pass);
 
   Future<void> _handshake(ClickHouseOptions opts) async {
     _buffer.writeByte(clientHello);
@@ -615,7 +660,7 @@ class ClickHouseConnection {
     String sql, {
     String? queryId,
     String? quotaKey,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
     void Function(Progress)? onProgress,
     void Function(ProfileInfo)? onProfileInfo,
@@ -625,7 +670,7 @@ class ClickHouseConnection {
     List<ExternalTable>? externalTables,
     // Client-side bind args. If non-null, [sql] is rewritten via `bind(sql, args)`
     // before being sent.
-    List<dynamic>? args,
+    List<Object?>? args,
     // `send_profile_events = 0` for this query.
     bool disableProfileEvents = false,
     // of the connection-level ClientInfo, used for tagging queries with their
@@ -638,7 +683,7 @@ class ClickHouseConnection {
     // Auto-append `max_execution_time` when a timeout is provided, so the
     // server also enforces the deadline.
     final effectiveTimeout = timeout ?? _opts.queryTimeout;
-    final mergedSettings = <String, dynamic>{...?settings};
+    final mergedSettings = <String, Object?>{...?settings};
     if (effectiveTimeout != null && effectiveTimeout.inSeconds > 1) {
       mergedSettings.putIfAbsent(
           'max_execution_time', () => effectiveTimeout.inSeconds + 5);
@@ -745,7 +790,7 @@ class ClickHouseConnection {
     String sql, {
     String? queryId,
     String? quotaKey,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
     void Function(Progress)? onProgress,
     void Function(ProfileInfo)? onProfileInfo,
@@ -753,14 +798,14 @@ class ClickHouseConnection {
     void Function(List<ProfileEvent>)? onProfileEvents,
     Duration? timeout,
     List<ExternalTable>? externalTables,
-    List<dynamic>? args,
+    List<Object?>? args,
     bool disableProfileEvents = false,
     ClientInfo? clientInfo,
   }) async {
     _guardIdle();
     final effectiveSql = args == null ? sql : bind_lib.bind(sql, args);
     final effectiveTimeout = timeout ?? _opts.queryTimeout;
-    final mergedSettings = <String, dynamic>{...?settings};
+    final mergedSettings = <String, Object?>{...?settings};
     if (effectiveTimeout != null && effectiveTimeout.inSeconds > 1) {
       mergedSettings.putIfAbsent(
           'max_execution_time', () => effectiveTimeout.inSeconds + 5);
@@ -798,15 +843,15 @@ class ClickHouseConnection {
   }
 
   // Returns the first row of a query as a Map, or null if no rows.
-  Future<Map<String, dynamic>?> queryRow(
+  Future<Map<String, Object?>?> queryRow(
     String sql, {
     String? queryId,
     String? quotaKey,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
     Duration? timeout,
     List<ExternalTable>? externalTables,
-    List<dynamic>? args,
+    List<Object?>? args,
   }) async {
     final rows = await query(sql,
         queryId: queryId,
@@ -827,14 +872,14 @@ class ClickHouseConnection {
   // Drain all rows and convert each via [factory].
   Future<List<T>> selectAll<T>(
     String sql,
-    T Function(Map<String, dynamic> row) factory, {
+    T Function(Map<String, Object?> row) factory, {
     String? queryId,
     String? quotaKey,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
     Duration? timeout,
     List<ExternalTable>? externalTables,
-    List<dynamic>? args,
+    List<Object?>? args,
   }) async {
     final rows = await query(sql,
         queryId: queryId,
@@ -860,9 +905,9 @@ class ClickHouseConnection {
   Future<void> asyncInsert(
     String sql, {
     bool wait = false,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
-    List<dynamic>? args,
+    List<Object?>? args,
   }) async {
     await exec(sql,
         settings: {
@@ -911,7 +956,7 @@ class ClickHouseConnection {
     String? queryId,
     String? quotaKey,
     void Function()? onRelease,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
     bool closeOnFlush = false,
   }) async {
@@ -958,7 +1003,7 @@ class ClickHouseConnection {
     String sql, {
     String? queryId,
     String? quotaKey,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
   }) async {
     _guardIdle();
@@ -981,7 +1026,7 @@ class ClickHouseConnection {
     Block block, {
     String? queryId,
     String? quotaKey,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
   }) async {
     _guardIdle();
@@ -1030,7 +1075,7 @@ class ClickHouseConnection {
     String body, {
     String? queryId,
     String? quotaKey,
-    Map<String, dynamic>? settings,
+    Map<String, Object?>? settings,
     Map<String, String>? parameters,
     List<ExternalTable>? externalTables,
     ClientInfo? clientInfo,
@@ -1076,7 +1121,7 @@ class ClickHouseConnection {
       parameters: parameters ?? const {},
     );
     // Send external tables as named data blocks before the empty terminator.
-    for (final table in externalTables ?? []) {
+    for (final table in externalTables ?? const <ExternalTable>[]) {
       await _sendData(table.block, table.name);
     }
     await _sendData(Block(), '');

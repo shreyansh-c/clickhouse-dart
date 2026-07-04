@@ -16,7 +16,7 @@ import '../protocol/server_context.dart';
 import '../protocol/timezones.dart';
 import 'column.dart';
 
-class DateTimeColumn extends Column {
+class DateTimeColumn extends Column<DateTime> {
   @override
   final String name;
   final String timezone;
@@ -78,7 +78,7 @@ class DateTimeColumn extends Column {
   void reset() => _epochSeconds.clear();
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value == null) {
       _epochSeconds.add(0);
     } else if (value is DateTime) {
@@ -93,7 +93,7 @@ class DateTimeColumn extends Column {
   }
 }
 
-class DateTime64Column extends Column {
+class DateTime64Column extends Column<DateTime> {
   @override
   final String name;
   final int precision;
@@ -181,7 +181,7 @@ class DateTime64Column extends Column {
   void reset() => _ticks.clear();
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value == null) {
       _ticks.add(0);
       return;

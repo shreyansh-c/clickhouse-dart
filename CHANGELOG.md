@@ -4,9 +4,9 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## 1.0.0
+## 0.1.0
 
-First stable release. A pure-Dart ClickHouse driver speaking the native TCP
+Initial release. A pure-Dart ClickHouse driver speaking the native TCP
 binary protocol (port 9000). Validated against ClickHouse 24.3, 25.1, and 26.6.
 
 ### Connection & pooling

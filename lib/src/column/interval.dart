@@ -21,7 +21,7 @@ const _validKinds = {
   'IntervalYear',
 };
 
-class IntervalColumn extends Column {
+class IntervalColumn extends Column<String> {
   @override
   final String name;
 
@@ -67,7 +67,7 @@ class IntervalColumn extends Column {
   void reset() => _data.clear();
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     throw UnsupportedError(
         'clickhouse: Interval column "$name" is read-only; data type values can\'t be stored in tables');
   }

@@ -3,7 +3,7 @@
 //   v1 — String-mode: each row is a single JSON-encoded string.
 //   v3 — Object-mode (current, ClickHouse 24.x+): rows are split across
 //        typed paths + dynamic-path sub-columns. Dart returns each row as
-//        a `Map<String, dynamic>` keyed by path.
+//        a `Map<String, Object?>` keyed by path.
 
 import 'dart:typed_data';
 
@@ -22,7 +22,7 @@ const int _jsonVersionDeprecatedObject = 0;
 const int _jsonVersionString = 1;
 const int _jsonVersionObject = 3;
 
-class JSONColumn extends Column {
+class JSONColumn extends Column<Object?> {
   @override
   final String name;
   final String _typeName;
@@ -30,7 +30,7 @@ class JSONColumn extends Column {
 
   // Parsed from type string (for typed paths declared via `JSON(path Type)`).
   final List<String> _typedPaths = [];
-  final List<Column> _typedColumns = [];
+  final List<Column<Object?>> _typedColumns = [];
 
   // Resolved dynamically during decode.
   final List<String> _dynamicPaths = [];
@@ -180,13 +180,13 @@ class JSONColumn extends Column {
   }
 
   @override
-  dynamic valueAt(int i) {
+  Object? valueAt(int i) {
     switch (_version) {
       case _jsonVersionString:
         return _stringRows[i];
       case _jsonVersionObject:
       case _jsonVersionDeprecatedObject:
-        final result = <String, dynamic>{};
+        final result = <String, Object?>{};
         for (int j = 0; j < _typedPaths.length; j++) {
           result[_typedPaths[j]] = _typedColumns[j].valueAt(i);
         }
@@ -214,7 +214,7 @@ class JSONColumn extends Column {
   }
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     // String-mode write: serialize to string.
     if (value == null) {
       _stringRows.add('null');

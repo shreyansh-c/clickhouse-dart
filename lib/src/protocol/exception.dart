@@ -1,4 +1,5 @@
 
+import '../errors.dart';
 import 'reader.dart';
 
 // Common ClickHouse server error codes — from src/Common/ErrorCodes.cpp
@@ -24,7 +25,7 @@ abstract final class ClickHouseErrorCode {
   static const int readOnly = 36;
 }
 
-class ClickHouseException implements Exception {
+class ClickHouseException implements ClickHouseError {
   final int code;
   final String name;
   final String message;

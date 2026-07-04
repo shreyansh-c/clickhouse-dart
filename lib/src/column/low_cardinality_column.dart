@@ -18,12 +18,12 @@ const _keyUInt16 = 1;
 const _keyUInt32 = 2;
 const _keyUInt64 = 3;
 
-class LowCardinalityColumn extends Column {
+class LowCardinalityColumn extends Column<Object?> {
   @override
   final String name;
 
   final String _typeName;
-  final Column _inner; // dict storage — base type, NOT wrapped in Nullable
+  final Column<Object?> _inner; // dict storage — base type, NOT wrapped in Nullable
   final bool _nullable; // true when original inner type was Nullable(...)
 
   // Decode path state
@@ -121,7 +121,7 @@ class LowCardinalityColumn extends Column {
   }
 
   @override
-  dynamic valueAt(int i) {
+  Object? valueAt(int i) {
     final keyIdx = _decodedKeys[i];
     if (_nullable && keyIdx == 0) return null;
     return _inner.valueAt(keyIdx);
@@ -137,7 +137,7 @@ class LowCardinalityColumn extends Column {
   }
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (!_dictInit) {
       _dictInit = true;
       _inner.addValue(null); // null sentinel at index 0
@@ -146,7 +146,7 @@ class LowCardinalityColumn extends Column {
       _pendingKeys.add(0);
       return;
     }
-    final key = value as Object;
+    final key = value; // promoted to non-null Object by the null guard above
     if (!_dictMap.containsKey(key)) {
       _dictMap[key] = _inner.rowCount;
       _inner.addValue(value);

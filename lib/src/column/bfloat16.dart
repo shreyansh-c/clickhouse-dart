@@ -9,7 +9,7 @@ import '../protocol/buffer.dart';
 import '../protocol/reader.dart';
 import 'column.dart';
 
-class BFloat16Column extends Column {
+class BFloat16Column extends Column<double> {
   @override
   final String name;
   final List<double> _data = [];
@@ -50,10 +50,10 @@ class BFloat16Column extends Column {
   }
 
   @override
-  dynamic valueAt(int i) => _data[i];
+  double valueAt(int i) => _data[i];
 
   @override
-  void addValue(dynamic value) {
+  void addValue(Object? value) {
     if (value is double) {
       _data.add(value);
     } else if (value is num) {

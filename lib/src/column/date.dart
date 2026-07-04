@@ -8,7 +8,7 @@ import 'column.dart';
 
 final _epoch = DateTime.utc(1970, 1, 1);
 
-class DateColumn extends Column {
+class DateColumn extends Column<DateTime> {
   @override
   final String name;
   final List<DateTime> _data = [];
@@ -44,6 +44,6 @@ class DateColumn extends Column {
   @override
   void reset() => _data.clear();
   @override
-  void addValue(dynamic value) =>
+  void addValue(Object? value) =>
       _data.add((value as DateTime?) ?? DateTime.utc(1970, 1, 1));
 }
