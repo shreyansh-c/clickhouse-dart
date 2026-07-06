@@ -1,4 +1,4 @@
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
 import 'package:test/test.dart';
 
 void main() {

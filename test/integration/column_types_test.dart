@@ -1,5 +1,5 @@
 // clickhouse_rows_column_type.go — Rows.columnTypes metadata.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

@@ -1,9 +1,9 @@
 // Interval columns are read-only (decode-only), so we exercise decode from
 // crafted Int64 bytes plus the write-rejection and validation paths.
-import 'package:clickhouse_dart/src/column/interval.dart';
-import 'package:clickhouse_dart/src/column/registry.dart';
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
-import 'package:clickhouse_dart/src/protocol/reader.dart';
+import 'package:clickhouse/src/column/interval.dart';
+import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
 import 'package:test/test.dart';
 
 Future<IntervalColumn> decodeInterval(String kind, List<int> values) async {

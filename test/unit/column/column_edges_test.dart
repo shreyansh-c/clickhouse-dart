@@ -1,10 +1,10 @@
 // Small edge/reset/error paths across several column types.
 import 'dart:typed_data';
 
-import 'package:clickhouse_dart/clickhouse_dart.dart' show ColumnConverterError;
-import 'package:clickhouse_dart/src/column/registry.dart';
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
-import 'package:clickhouse_dart/src/protocol/reader.dart';
+import 'package:clickhouse/clickhouse.dart' show ColumnConverterError;
+import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
 import 'package:test/test.dart';
 
 void main() {

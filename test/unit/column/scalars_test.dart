@@ -2,9 +2,9 @@
 // bool, string) plus the Nothing/QBit edge columns.
 import 'dart:typed_data';
 
-import 'package:clickhouse_dart/src/column/qbit_column.dart';
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
-import 'package:clickhouse_dart/src/protocol/reader.dart';
+import 'package:clickhouse/src/column/qbit_column.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
 import 'package:test/test.dart';
 
 import 'round_trip.dart';

@@ -1,4 +1,4 @@
-name: clickhouse_dart
+name: clickhouse
 description: >-
   A fast, native Dart driver for ClickHouse over the TCP binary protocol —
   queries, batch inserts, connection pooling, LZ4 compression, and full

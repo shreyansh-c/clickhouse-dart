@@ -1,5 +1,5 @@
 // Polygon, MultiPolygon). Consolidated into one file with per-type groups.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

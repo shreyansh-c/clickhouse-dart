@@ -1,5 +1,5 @@
 // Decimal32/64/128 — two's-complement scaled integers, rendered as strings.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

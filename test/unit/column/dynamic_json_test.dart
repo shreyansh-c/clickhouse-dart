@@ -1,7 +1,7 @@
 // Unit round-trip coverage for Dynamic (v1 legacy + v3 flat) and JSON.
 // v3 serialization kicks in for server version >= 25.6, so those cases pass a
 // 25.6 ServerContext; the default context exercises the legacy (v1) path.
-import 'package:clickhouse_dart/src/protocol/server_context.dart';
+import 'package:clickhouse/src/protocol/server_context.dart';
 import 'package:test/test.dart';
 
 import 'round_trip.dart';

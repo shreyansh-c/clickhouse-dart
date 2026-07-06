@@ -1,6 +1,6 @@
 // Deflection fix (task #22): starting a new operation while a prior query's
 // Rows is still open must throw a clear StateError, not deadlock.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

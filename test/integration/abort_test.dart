@@ -1,6 +1,6 @@
 // Aborting a batch discards buffered rows and cleanly terminates the INSERT,
 // leaving the connection reusable (see deflection fix, task #22).
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

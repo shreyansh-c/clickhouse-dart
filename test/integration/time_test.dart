@@ -1,5 +1,5 @@
 // Time is ClickHouse 25.x+; the suite skips gracefully on older servers.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

@@ -1,7 +1,7 @@
 // Targeted coverage for pool.dart branches not exercised by pool_test.dart:
 // serverVersion, prepareBatch (both modes), asyncInsert, error-release,
 // waiter-success, connect-failure, release-side lifetime, health-check, freeBuffer.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

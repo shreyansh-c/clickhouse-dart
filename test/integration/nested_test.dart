@@ -1,5 +1,5 @@
 // Nested(...) desugars to Array(Tuple(...)); accessed via dotted sub-columns.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

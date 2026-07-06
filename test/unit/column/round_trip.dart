@@ -3,11 +3,11 @@
 // Encodes values through a column (including its state prefix) and decodes a
 // fresh column back — the unit-level analogue of a server round-trip, without
 // needing a live ClickHouse.
-import 'package:clickhouse_dart/src/column/column.dart';
-import 'package:clickhouse_dart/src/column/registry.dart';
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
-import 'package:clickhouse_dart/src/protocol/reader.dart';
-import 'package:clickhouse_dart/src/protocol/server_context.dart';
+import 'package:clickhouse/src/column/column.dart';
+import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
+import 'package:clickhouse/src/protocol/server_context.dart';
 
 Future<Column> roundTripColumn(
   String type,

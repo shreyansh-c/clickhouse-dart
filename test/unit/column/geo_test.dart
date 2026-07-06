@@ -1,5 +1,5 @@
 // unit round-trip for Point.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import 'round_trip.dart';

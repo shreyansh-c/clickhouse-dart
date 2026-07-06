@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking the time to improve `clickhouse_dart`.
+Thanks for taking the time to improve `clickhouse`.
 
 ## Development Setup
 

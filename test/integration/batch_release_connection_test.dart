@@ -1,6 +1,6 @@
 // WithReleaseConnection releases the pool connection right after the schema is
 // fetched; send() re-acquires one. WithCloseOnFlush finalizes on flush().
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

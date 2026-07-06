@@ -1,5 +1,5 @@
 // DSN parsing (no server).
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 void main() {

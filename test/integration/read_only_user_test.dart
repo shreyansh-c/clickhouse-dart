@@ -1,6 +1,6 @@
 // A read-only user can SELECT but not INSERT; the driver surfaces the server's
 // permission error as a ClickHouseException.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

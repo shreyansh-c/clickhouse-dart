@@ -2,7 +2,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:clickhouse_dart/src/protocol/lz4.dart';
+import 'package:clickhouse/src/protocol/lz4.dart';
 import 'package:test/test.dart';
 
 Uint8List _roundTrip(Uint8List data) {

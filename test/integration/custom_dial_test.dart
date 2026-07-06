@@ -1,7 +1,7 @@
 // A custom dialer supplies the transport socket instead of the default connect.
 import 'dart:io';
 
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

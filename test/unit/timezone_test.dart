@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:clickhouse_dart/src/protocol/timezones.dart';
+import 'package:clickhouse/src/protocol/timezones.dart';
 
 void main() {
   group('offsetSecondsForTimezone', () {

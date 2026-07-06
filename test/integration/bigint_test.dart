@@ -1,5 +1,5 @@
 // Int128 / UInt128 / Int256 / UInt256 — 16/32-byte little-endian, BigInt-valued.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

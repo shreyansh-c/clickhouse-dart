@@ -1,6 +1,6 @@
 // Native transport supports None / LZ4 / LZ4HC / ZSTD. LZ4 is covered here;
 // ZSTD is deferred to a future codec package (registerCodec hook).
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

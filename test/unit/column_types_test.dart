@@ -1,9 +1,9 @@
 // Unit tests for column types whose logic is exercisable without a server:
 // BFloat16 bit-packing and the SharedVariant marker column.
-import 'package:clickhouse_dart/src/column/bfloat16.dart';
-import 'package:clickhouse_dart/src/column/registry.dart';
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
-import 'package:clickhouse_dart/src/protocol/reader.dart';
+import 'package:clickhouse/src/column/bfloat16.dart';
+import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
 import 'package:test/test.dart';
 
 void main() {

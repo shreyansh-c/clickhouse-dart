@@ -1,7 +1,7 @@
 // Tuple edge cases: backtick field names, null tuples, structure getters,
 // reset, and addValue validation.
-import 'package:clickhouse_dart/src/column/registry.dart';
-import 'package:clickhouse_dart/src/column/tuple_column.dart';
+import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/column/tuple_column.dart';
 import 'package:test/test.dart';
 
 import 'round_trip.dart';

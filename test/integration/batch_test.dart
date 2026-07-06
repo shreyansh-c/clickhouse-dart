@@ -1,5 +1,5 @@
 // prepareBatch → addRow → send, via both a direct connection and a pool.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

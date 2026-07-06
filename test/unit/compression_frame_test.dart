@@ -2,7 +2,7 @@
 // (lookupCodec / registerCodec), and the missing-codec / short-header errors.
 import 'dart:typed_data';
 
-import 'package:clickhouse_dart/src/protocol/compression.dart';
+import 'package:clickhouse/src/protocol/compression.dart';
 import 'package:test/test.dart';
 
 // A trivial pass-through codec so ZSTD/Brotli paths can be exercised without

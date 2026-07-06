@@ -1,5 +1,5 @@
 // Verifies bind() output actually executes correctly on the server.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

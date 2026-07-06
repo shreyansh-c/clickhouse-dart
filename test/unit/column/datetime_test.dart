@@ -1,7 +1,7 @@
 // DateTime / DateTime64 edge cases: sub-microsecond precision, a non-UTC
 // column timezone, String/int/null inputs, invalid inputs, rawTicksAt, reset.
-import 'package:clickhouse_dart/src/column/datetime.dart';
-import 'package:clickhouse_dart/src/column/registry.dart';
+import 'package:clickhouse/src/column/datetime.dart';
+import 'package:clickhouse/src/column/registry.dart';
 import 'package:test/test.dart';
 
 import 'round_trip.dart';

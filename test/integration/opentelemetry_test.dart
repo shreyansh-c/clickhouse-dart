@@ -2,7 +2,7 @@
 // a query with trace context set executes correctly (proving the OTel wire
 // bytes are valid and don't desync). Best-effort: confirm the trace lands in
 // system.opentelemetry_span_log when that table is populated.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

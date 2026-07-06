@@ -2,7 +2,7 @@
 // Requires Docker container: clickhouse-dart-test on localhost:9000
 //   docker run -d --name clickhouse-dart-test -p 9000:9000 clickhouse/clickhouse-server:25.1
 
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 const _opts = ClickHouseOptions(

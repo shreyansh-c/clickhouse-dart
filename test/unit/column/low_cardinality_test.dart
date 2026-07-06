@@ -1,7 +1,7 @@
 // unit round-trip + key-width + decode-validation coverage.
-import 'package:clickhouse_dart/src/column/registry.dart';
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
-import 'package:clickhouse_dart/src/protocol/reader.dart';
+import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
 import 'package:test/test.dart';
 
 import 'round_trip.dart';

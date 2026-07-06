@@ -1,4 +1,4 @@
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 
 void main() async {
   // ── Direct connection ────────────────────────────────────────────────────

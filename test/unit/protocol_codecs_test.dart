@@ -1,21 +1,21 @@
 // In-memory encode/decode coverage for the protocol codecs that don't need a
 // live server: query encoding, handshake / progress / profile-info / exception
 // decoders, ServerLog & ProfileEvent block decoding, and Block round-trips.
-import 'package:clickhouse_dart/src/column/column.dart';
-import 'package:clickhouse_dart/src/column/registry.dart';
-import 'package:clickhouse_dart/src/protocol/block.dart';
-import 'package:clickhouse_dart/src/protocol/constants.dart';
-import 'package:clickhouse_dart/src/protocol/exception.dart';
-import 'package:clickhouse_dart/src/protocol/handshake.dart';
-import 'package:clickhouse_dart/src/protocol/log.dart';
-import 'package:clickhouse_dart/src/protocol/profile_info.dart';
-import 'package:clickhouse_dart/src/protocol/progress.dart';
-import 'package:clickhouse_dart/src/protocol/query.dart';
-import 'package:clickhouse_dart/src/protocol/server_context.dart';
-import 'package:clickhouse_dart/src/protocol/table_columns.dart';
-import 'package:clickhouse_dart/src/protocol/server_version.dart';
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
-import 'package:clickhouse_dart/src/protocol/reader.dart';
+import 'package:clickhouse/src/column/column.dart';
+import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/protocol/block.dart';
+import 'package:clickhouse/src/protocol/constants.dart';
+import 'package:clickhouse/src/protocol/exception.dart';
+import 'package:clickhouse/src/protocol/handshake.dart';
+import 'package:clickhouse/src/protocol/log.dart';
+import 'package:clickhouse/src/protocol/profile_info.dart';
+import 'package:clickhouse/src/protocol/progress.dart';
+import 'package:clickhouse/src/protocol/query.dart';
+import 'package:clickhouse/src/protocol/server_context.dart';
+import 'package:clickhouse/src/protocol/table_columns.dart';
+import 'package:clickhouse/src/protocol/server_version.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
 import 'package:test/test.dart';
 
 const _maxRev = dbmsTcpProtocolVersion; // 54460 — every `revision >=` branch on

@@ -1,10 +1,10 @@
 // Unit tests for ClickHouseBatch / BatchColumn / Named / appendFromMap and the
 // batch lifecycle — no server required (columns built in-memory).
-import 'package:clickhouse_dart/clickhouse_dart.dart';
-import 'package:clickhouse_dart/src/batch.dart';
-import 'package:clickhouse_dart/src/column/integers.dart';
-import 'package:clickhouse_dart/src/column/string.dart';
-import 'package:clickhouse_dart/src/protocol/block.dart';
+import 'package:clickhouse/clickhouse.dart';
+import 'package:clickhouse/src/batch.dart';
+import 'package:clickhouse/src/column/integers.dart';
+import 'package:clickhouse/src/column/string.dart';
+import 'package:clickhouse/src/protocol/block.dart';
 import 'package:test/test.dart';
 
 ClickHouseBatch makeBatch() {

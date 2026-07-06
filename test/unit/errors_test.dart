@@ -1,6 +1,6 @@
 import 'package:test/test.dart';
-import 'package:clickhouse_dart/clickhouse_dart.dart';
-import 'package:clickhouse_dart/src/column/registry.dart';
+import 'package:clickhouse/clickhouse.dart';
+import 'package:clickhouse/src/column/registry.dart';
 
 void main() {
   group('error classes', () {

@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:test/test.dart';
-import 'package:clickhouse_dart/src/protocol/compression.dart';
+import 'package:clickhouse/src/protocol/compression.dart';
 
 Uint8List _payload() {
   final s = 'The quick brown fox jumps over the lazy dog. ' * 30;

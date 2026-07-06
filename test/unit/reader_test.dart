@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:clickhouse_dart/src/protocol/reader.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
 import 'package:test/test.dart';
 
 // Helper: build a ClickHouseReader from raw bytes synchronously.

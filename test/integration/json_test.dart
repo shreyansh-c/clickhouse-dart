@@ -1,5 +1,5 @@
 // JSON object-mode (v3) round-trip. Requires enable_json_type=1.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

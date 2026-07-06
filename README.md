@@ -1,8 +1,8 @@
-# clickhouse_dart
+# clickhouse
 
 A native Dart driver for ClickHouse over the TCP binary protocol.
 
-`clickhouse_dart` is a pure-Dart client for querying ClickHouse, streaming
+`clickhouse` is a pure-Dart client for querying ClickHouse, streaming
 result rows, batch inserting data, pooling connections, using LZ4 compression,
 and reading/writing ClickHouse column types without going through HTTP.
 
@@ -27,7 +27,7 @@ Add the package to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  clickhouse_dart: ^0.1.0
+  clickhouse: ^0.1.0
 ```
 
 Then run:
@@ -39,7 +39,7 @@ dart pub get
 ## Quick Start
 
 ```dart
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 
 Future<void> main() async {
   final conn = await ClickHouseConnection.connect(const ClickHouseOptions(

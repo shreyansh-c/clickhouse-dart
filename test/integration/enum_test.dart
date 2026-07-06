@@ -1,6 +1,6 @@
 // Enum8 / Enum16 insert + select round-trip against a live server.
 
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

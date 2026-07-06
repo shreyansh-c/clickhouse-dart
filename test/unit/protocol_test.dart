@@ -2,12 +2,12 @@
 // round-trips, TableColumns decode, and raw-deflate framing.
 import 'dart:typed_data';
 
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
-import 'package:clickhouse_dart/src/protocol/city_hash.dart';
-import 'package:clickhouse_dart/src/protocol/compression.dart';
-import 'package:clickhouse_dart/src/protocol/constants.dart';
-import 'package:clickhouse_dart/src/protocol/reader.dart';
-import 'package:clickhouse_dart/src/protocol/table_columns.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/city_hash.dart';
+import 'package:clickhouse/src/protocol/compression.dart';
+import 'package:clickhouse/src/protocol/constants.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
+import 'package:clickhouse/src/protocol/table_columns.dart';
 import 'package:test/test.dart';
 
 void main() {

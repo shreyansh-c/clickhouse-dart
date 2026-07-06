@@ -1,11 +1,11 @@
 // Unit tests for Rows navigation that need no server (in-memory Block).
 import 'dart:async';
 
-import 'package:clickhouse_dart/src/column/integers.dart';
-import 'package:clickhouse_dart/src/column/registry.dart';
-import 'package:clickhouse_dart/src/column/string.dart';
-import 'package:clickhouse_dart/src/protocol/block.dart';
-import 'package:clickhouse_dart/src/rows.dart';
+import 'package:clickhouse/src/column/integers.dart';
+import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/column/string.dart';
+import 'package:clickhouse/src/protocol/block.dart';
+import 'package:clickhouse/src/rows.dart';
 import 'package:test/test.dart';
 
 Stream<Block> _closedStream() => (StreamController<Block>()..close()).stream;

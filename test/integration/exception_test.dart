@@ -1,5 +1,5 @@
 // Structured server exceptions with ClickHouse error codes.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

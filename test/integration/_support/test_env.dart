@@ -17,7 +17,7 @@
 
 import 'dart:io';
 
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 
 String _env(String key, String fallback) =>
     Platform.environment[key]?.trim().isNotEmpty == true

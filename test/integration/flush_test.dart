@@ -1,5 +1,5 @@
 // flush() emits buffered rows mid-stream without terminating the INSERT.
-import 'package:clickhouse_dart/clickhouse_dart.dart';
+import 'package:clickhouse/clickhouse.dart';
 import 'package:test/test.dart';
 
 import '_support/test_env.dart';

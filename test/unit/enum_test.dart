@@ -1,9 +1,9 @@
 import 'package:test/test.dart';
-import 'package:clickhouse_dart/clickhouse_dart.dart';
-import 'package:clickhouse_dart/src/column/enum_column.dart';
-import 'package:clickhouse_dart/src/column/registry.dart';
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
-import 'package:clickhouse_dart/src/protocol/reader.dart';
+import 'package:clickhouse/clickhouse.dart';
+import 'package:clickhouse/src/column/enum_column.dart';
+import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
 
 void main() {
   group('Enum type parsing', () {

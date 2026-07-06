@@ -1,10 +1,10 @@
 // Dynamic column edge cases: addValueWithType, type inference (incl. BigInt),
 // sub-column reuse, the no-compatible-type error, and reset.
-import 'package:clickhouse_dart/src/column/dynamic_column.dart';
-import 'package:clickhouse_dart/src/column/registry.dart';
-import 'package:clickhouse_dart/src/protocol/buffer.dart';
-import 'package:clickhouse_dart/src/protocol/reader.dart';
-import 'package:clickhouse_dart/src/protocol/server_context.dart';
+import 'package:clickhouse/src/column/dynamic_column.dart';
+import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/protocol/buffer.dart';
+import 'package:clickhouse/src/protocol/reader.dart';
+import 'package:clickhouse/src/protocol/server_context.dart';
 import 'package:test/test.dart';
 
 import 'round_trip.dart';
