@@ -3,7 +3,7 @@ description: >-
   A fast, native Dart driver for ClickHouse over the TCP binary protocol —
   queries, batch inserts, connection pooling, LZ4 compression, and full
   column-type support.
-version: 0.1.0
+version: 0.1.1
 homepage: https://github.com/shreyansh-c/clickhouse-dart
 repository: https://github.com/shreyansh-c/clickhouse-dart
 issue_tracker: https://github.com/shreyansh-c/clickhouse-dart/issues
