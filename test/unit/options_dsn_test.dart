@@ -62,6 +62,83 @@ void main() {
       expect(() => ClickHouseOptions.fromDsn('http://localhost'),
           throwsArgumentError);
     });
+
+    test('duration params parse every unit', () {
+      final o = ClickHouseOptions.fromDsn('clickhouse://h?'
+          'dial_timeout=5s&query_timeout=2m&read_timeout=250ms&'
+          'conn_max_lifetime=1h&max_idle_conn_lifetime=500us');
+      expect(o.connectTimeout, equals(const Duration(seconds: 5)));
+      expect(o.queryTimeout, equals(const Duration(minutes: 2)));
+      expect(o.readTimeout, equals(const Duration(milliseconds: 250)));
+      expect(o.dsnConnMaxLifetime, equals(const Duration(hours: 1)));
+      expect(o.dsnMaxIdleConnLifetime, equals(const Duration(microseconds: 500)));
+    });
+
+    test('duration accepts ns unit and float-seconds fallback', () {
+      final o = ClickHouseOptions.fromDsn(
+          'clickhouse://h?dial_timeout=1000000ns&read_timeout=1e3');
+      expect(o.connectTimeout, equals(const Duration(milliseconds: 1)));
+      // "1e3" fails the unit regex → parsed as float seconds (1000s).
+      expect(o.readTimeout, equals(const Duration(seconds: 1000)));
+    });
+
+    test('an unparseable duration is ignored (null)', () {
+      final o = ClickHouseOptions.fromDsn('clickhouse://h?query_timeout=soon');
+      expect(o.queryTimeout, isNull);
+    });
+
+    test('compression_method selects the codec and enables compress', () {
+      for (final entry in {
+        'none': CompressionMethod.none,
+        'lz4': CompressionMethod.lz4,
+        'lz4hc': CompressionMethod.lz4hc,
+        'zstd': CompressionMethod.zstd,
+        'gzip': CompressionMethod.gzip,
+        'deflate': CompressionMethod.deflate,
+        'br': CompressionMethod.brotli,
+        'brotli': CompressionMethod.brotli,
+      }.entries) {
+        final o = ClickHouseOptions.fromDsn(
+            'clickhouse://h?compression_method=${entry.key}');
+        expect(o.compressionMethod, equals(entry.value), reason: entry.key);
+        expect(o.compress, isTrue, reason: entry.key);
+      }
+    });
+
+    test('integer pool/buffer params parse', () {
+      final o = ClickHouseOptions.fromDsn('clickhouse://h?'
+          'max_open_conns=20&max_idle_conns=5&block_buffer_size=8&'
+          'max_compression_buffer=1024&compress_level=3');
+      expect(o.dsnMaxOpenConns, equals(20));
+      expect(o.dsnMaxIdleConns, equals(5));
+      expect(o.dsnBlockBufferSize, equals(8));
+      expect(o.dsnMaxCompressionBuffer, equals(1024));
+      expect(o.compressLevel, equals(3));
+    });
+
+    test('connection_open_strategy maps each variant', () {
+      String host(String s) => 'clickhouse://h?connection_open_strategy=$s';
+      expect(ClickHouseOptions.fromDsn(host('round_robin')).connOpenStrategy,
+          equals(ConnOpenStrategy.roundRobin));
+      expect(ClickHouseOptions.fromDsn(host('random')).connOpenStrategy,
+          equals(ConnOpenStrategy.random));
+      expect(ClickHouseOptions.fromDsn(host('in_order')).connOpenStrategy,
+          equals(ConnOpenStrategy.inOrder));
+    });
+
+    test('TLS params: secure / skip_verify / tls_server_name', () {
+      final o = ClickHouseOptions.fromDsn('clickhouse://h?'
+          'secure=true&skip_verify=1&tls_server_name=ch.example.com');
+      expect(o.secure, isTrue);
+      expect(o.skipVerify, isTrue);
+      expect(o.tlsServerName, equals('ch.example.com'));
+    });
+
+    test('comma-separated hosts populate addresses', () {
+      final o = ClickHouseOptions.fromDsn('clickhouse://h1,h2:9000/db');
+      expect(o.addresses, equals(['h1', 'h2']));
+      expect(o.host, equals('h1'));
+    });
   });
 
   group('ClickHouseOptions.copyWith', () {

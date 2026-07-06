@@ -134,6 +134,11 @@ Column<Object?> columnFromType(
       typeName.startsWith('Object(')) {
     return JSONColumn(columnName, typeName, sc);
   }
+  // Parameterized JSON with typed paths / hints, e.g.
+  // `JSON(a Int32, `b.c` String, max_dynamic_paths=16, SKIP x)`.
+  if (typeName.startsWith('JSON(')) {
+    return JSONColumn(columnName, typeName, sc);
+  }
   // Nested(col1 Type1, col2 Type2, ...) → Array(Tuple(col1 Type1, col2 Type2, ...))
   if (typeName.startsWith('Nested(')) {
     final inner = typeName.substring('Nested('.length, typeName.length - 1);

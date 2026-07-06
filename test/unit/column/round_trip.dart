@@ -7,9 +7,14 @@ import 'package:clickhouse_dart/src/column/column.dart';
 import 'package:clickhouse_dart/src/column/registry.dart';
 import 'package:clickhouse_dart/src/protocol/buffer.dart';
 import 'package:clickhouse_dart/src/protocol/reader.dart';
+import 'package:clickhouse_dart/src/protocol/server_context.dart';
 
-Future<Column> roundTripColumn(String type, List<Object?> values) async {
-  final enc = columnFromType(type, 'c');
+Future<Column> roundTripColumn(
+  String type,
+  List<Object?> values, {
+  ServerContext sc = defaultServerContext,
+}) async {
+  final enc = columnFromType(type, 'c', sc);
   for (final v in values) {
     enc.addValue(v);
   }
@@ -18,7 +23,7 @@ Future<Column> roundTripColumn(String type, List<Object?> values) async {
   enc.encode(buf);
 
   final reader = ClickHouseReader.fromBytes(buf.bytes);
-  final dec = columnFromType(type, 'c');
+  final dec = columnFromType(type, 'c', sc);
   await dec.readStatePrefix(reader);
   await dec.decode(reader, values.length);
   return dec;

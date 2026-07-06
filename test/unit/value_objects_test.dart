@@ -89,5 +89,57 @@ void main() {
           wroteBytes: 0,
           elapsedNanoseconds: 5))));
     });
+
+    test('ProfileInfo == and hashCode', () {
+      const a = ProfileInfo(
+          rows: 1,
+          bytes: 2,
+          blocks: 1,
+          appliedLimit: false,
+          rowsBeforeLimit: 0,
+          calculatedRowsBeforeLimit: false);
+      const b = ProfileInfo(
+          rows: 1,
+          bytes: 2,
+          blocks: 1,
+          appliedLimit: false,
+          rowsBeforeLimit: 0,
+          calculatedRowsBeforeLimit: false);
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(
+          a,
+          isNot(equals(const ProfileInfo(
+              rows: 9,
+              bytes: 2,
+              blocks: 1,
+              appliedLimit: false,
+              rowsBeforeLimit: 0,
+              calculatedRowsBeforeLimit: false))));
+    });
+
+    test('ServerHandshake == / hashCode / empty / version', () {
+      const a = ServerHandshake(
+          name: 'CH',
+          displayName: 'd',
+          versionMajor: 25,
+          versionMinor: 6,
+          versionPatch: 1,
+          revision: 54460,
+          timezone: 'UTC');
+      const b = ServerHandshake(
+          name: 'CH',
+          displayName: 'd',
+          versionMajor: 25,
+          versionMinor: 6,
+          versionPatch: 1,
+          revision: 54460,
+          timezone: 'UTC');
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(a, isNot(equals(const ServerHandshake.empty())));
+      expect(a.version, equals(const ServerVersion(25, 6, 1)));
+      expect(a.toString(), contains('CH'));
+    });
   });
 }

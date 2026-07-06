@@ -51,6 +51,16 @@ abstract class ClickHouseStringable {
   String toClickHouseString();
 }
 
+// Internal wrapper for an already-rendered SQL fragment. Lets the named-bind
+// path carry raw SQL (e.g. a `toDateTime64(...)` literal) through [formatValue]
+// without it being quoted/escaped.
+class _RawSql implements ClickHouseStringable {
+  final String sql;
+  const _RawSql(this.sql);
+  @override
+  String toClickHouseString() => sql;
+}
+
 // ─── Entry point ─────────────────────────────────────────────────────────────
 
 // Bind args into [query] and return the interpolated SQL string.
@@ -74,7 +84,9 @@ String bind(String query, [Object? args]) {
         if (v is NamedValue) {
           map[v.name] = v.value;
         } else if (v is NamedDateValue) {
-          map[v.name] = _formatNamedDateValue(v);
+          // Pre-rendered date SQL; wrap it so _bindNamed inserts it verbatim
+          // (via formatValue's ClickHouseStringable path) instead of quoting it.
+          map[v.name] = _RawSql(_formatNamedDateValue(v));
         }
       }
       return _bindNamed(query, map);

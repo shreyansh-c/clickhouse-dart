@@ -123,4 +123,91 @@ void main() {
       expect(batch.columnCount, equals(2));
     });
   });
+
+  group('BatchColumn bulk + lookup', () {
+    test('appendSlice bulk-appends and rowCount reflects it', () {
+      final batch = makeBatch();
+      batch.column(0).appendSlice([1, 2, 3]);
+      expect(batch.column(0).rowCount, equals(3));
+    });
+
+    test('columnByName resolves; unknown name throws', () {
+      final batch = makeBatch();
+      batch.columnByName('name').appendRow('Alice');
+      expect(batch.column(1).rowCount, equals(1));
+      expect(() => batch.columnByName('nope'), throwsArgumentError);
+    });
+
+    test('column() with a negative index throws RangeError', () {
+      expect(() => makeBatch().column(-1), throwsRangeError);
+    });
+
+    test('appendSlice throws after send', () async {
+      final batch = makeBatch();
+      await batch.send();
+      expect(() => batch.column(0).appendSlice([1]),
+          throwsA(isA<ErrBatchAlreadySent>()));
+    });
+  });
+
+  group('appendStruct', () {
+    test('maps a typed object via toMap', () {
+      final batch = makeBatch();
+      batch.appendStruct((id: 7, name: 'Zoe'),
+          (o) => {'id': o.id, 'name': o.name});
+      expect(batch.rows, equals(1));
+      expect(batch.column(0).rowCount, equals(1));
+    });
+  });
+
+  group('send / flush / abort lifecycle', () {
+    test('send() runs commit then release, and marks sent', () async {
+      var commits = 0, releases = 0;
+      final block = Block(columnNames: ['id'], columns: [UInt32Column('id')]);
+      final batch =
+          createBatch(block, () async => commits++, () => releases++);
+      await batch.send();
+      expect(batch.isSent, isTrue);
+      expect([commits, releases], equals([1, 1]));
+      expect(() => batch.addRow([1]), throwsA(isA<ErrBatchAlreadySent>()));
+    });
+
+    test('flush() calls flushFn and resets the buffered block', () async {
+      var flushes = 0;
+      final block = Block(columnNames: ['id'], columns: [UInt32Column('id')]);
+      final batch = createBatch(block, () async {}, () {},
+          flushFn: () async => flushes++);
+      batch.addRow([1]);
+      batch.addRow([2]);
+      expect(batch.rows, equals(2));
+      await batch.flush();
+      expect(flushes, equals(1));
+      expect(batch.rows, equals(0)); // block reset after flush
+    });
+
+    test('flush() without flushFn throws StateError', () async {
+      final batch = makeBatch(); // no flushFn
+      await expectLater(batch.flush(), throwsA(isA<StateError>()));
+    });
+
+    test('flush() with closeOnFlush commits + releases', () async {
+      var commits = 0, releases = 0;
+      final block = Block(columnNames: ['id'], columns: [UInt32Column('id')]);
+      final batch = createBatch(block, () async => commits++, () => releases++,
+          closeOnFlush: true);
+      await batch.flush();
+      expect([commits, releases], equals([1, 1]));
+      expect(batch.isSent, isTrue);
+    });
+
+    test('abort() calls abortFn + release; close() delegates to abort', () async {
+      var aborts = 0, releases = 0;
+      final block = Block(columnNames: ['id'], columns: [UInt32Column('id')]);
+      final batch = createBatch(block, () async {}, () => releases++,
+          abortFn: () async => aborts++);
+      await batch.close(); // == abort()
+      expect([aborts, releases], equals([1, 1]));
+      expect(batch.isSent, isTrue);
+    });
+  });
 }

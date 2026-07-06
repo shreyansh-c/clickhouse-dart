@@ -127,4 +127,24 @@ void main() {
       expect(ErrBatchInvalid(), isA<StateError>());
     });
   });
+
+  group('toString rendering', () {
+    test('OpError / BlockError omit an empty column name', () {
+      expect(OpError('op', '', 'boom').toString(),
+          equals('clickhouse [op]: boom'));
+      expect(BlockError('decode', '', 'boom').toString(),
+          equals('clickhouse [block-decode]: boom'));
+    });
+
+    test('sentinel messages', () {
+      expect(const ErrConnectionClosed().toString(),
+          contains('connection is closed'));
+      expect(const ErrBindMixedParamsFormats().toString(), contains('mixed'));
+      expect(const ErrServerUnexpectedData().toString(),
+          contains('Unexpected packet'));
+      expect(const ErrUnsupportedServerRevision().toString(),
+          contains('unsupported server revision'));
+      expect(const BatchAbortedException().toString(), contains('batch aborted'));
+    });
+  });
 }

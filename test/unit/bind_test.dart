@@ -159,5 +159,59 @@ void main() {
       expect(bind('SELECT ? -- trailing ?\n', [1]),
           equals('SELECT 1 -- trailing ?\n'));
     });
+
+    test('doubled backtick stays inside the identifier', () {
+      expect(bind('SELECT `a``?`, ?', [1]), equals('SELECT `a``?`, 1'));
+    });
+
+    test('double-quoted identifier hides its ?', () {
+      expect(bind('SELECT "a?", ?', [1]), equals('SELECT "a?", 1'));
+    });
+
+    test('doubled double-quote stays inside the identifier', () {
+      expect(bind('SELECT "a""?", ?', [1]), equals('SELECT "a""?", 1'));
+    });
   });
+
+  group('named-list args', () {
+    test('a list of NamedValue binds by name', () {
+      expect(bind('SELECT @x + @y', [NamedValue('x', 5), NamedValue('y', 3)]),
+          equals('SELECT 5 + 3'));
+    });
+
+    test('NamedDateValue formats at each precision', () {
+      final dt = DateTime.utc(2021, 1, 2, 3, 4, 5, 123, 456);
+      expect(bind('SELECT @d', [NamedDateValue('d', dt)]),
+          equals("SELECT toDateTime('2021-01-02 03:04:05')"));
+      expect(
+          bind('SELECT @d',
+              [NamedDateValue('d', dt, TimeUnit.milliseconds)]),
+          equals("SELECT toDateTime64('2021-01-02 03:04:05.123', 3)"));
+      expect(
+          bind('SELECT @d',
+              [NamedDateValue('d', dt, TimeUnit.microseconds)]),
+          equals("SELECT toDateTime64('2021-01-02 03:04:05.123456', 6)"));
+      expect(
+          bind('SELECT @d', [NamedDateValue('d', dt, TimeUnit.nanoseconds)]),
+          equals("SELECT toDateTime64('2021-01-02 03:04:05.123456000', 9)"));
+    });
+  });
+
+  group('formatValue extras', () {
+    test('ClickHouseStringable uses its custom rendering', () {
+      expect(formatValue(_Money(1.5)), equals('toDecimal64(1.5, 2)'));
+    });
+
+    test('an unknown type falls back to a quoted string', () {
+      expect(formatValue(const Duration(seconds: 1)),
+          equals("'0:00:01.000000'"));
+    });
+  });
+}
+
+class _Money implements ClickHouseStringable {
+  final double amount;
+  _Money(this.amount);
+  @override
+  String toClickHouseString() => 'toDecimal64($amount, 2)';
 }
