@@ -1,0 +1,66 @@
+name: Bug report
+description: Report a reproducible bug in clickhouse_dart.
+title: "fix: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please include enough detail to reproduce it.
+  - type: input
+    id: package-version
+    attributes:
+      label: clickhouse_dart version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: dart-version
+    attributes:
+      label: Dart version
+      placeholder: "dart --version"
+    validations:
+      required: true
+  - type: input
+    id: clickhouse-version
+    attributes:
+      label: ClickHouse version
+      placeholder: "SELECT version()"
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      options:
+        - Native TCP
+        - Native TCP with TLS
+        - Custom dialer
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Minimal Dart code and ClickHouse schema/query needed to reproduce.
+      render: dart
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or stack trace
+      render: text
