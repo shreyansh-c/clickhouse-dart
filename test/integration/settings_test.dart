@@ -44,4 +44,10 @@ void main() {
     expect(await rows.next(), isTrue);
     await rows.close();
   });
+
+  test('disableProfileEvents is compatible with older servers', () async {
+    final rows = await conn.query('SELECT 1', disableProfileEvents: true);
+    expect(await rows.next(), isTrue);
+    await rows.close();
+  });
 }

@@ -21,6 +21,7 @@ import 'protocol/progress.dart';
 import 'protocol/query.dart';
 import 'protocol/reader.dart';
 import 'protocol/server_context.dart';
+import 'protocol/server_version.dart';
 import 'rows.dart';
 
 // Connection-open strategy when multiple addresses are configured.
@@ -688,7 +689,7 @@ class ClickHouseConnection {
       mergedSettings.putIfAbsent(
           'max_execution_time', () => effectiveTimeout.inSeconds + 5);
     }
-    if (disableProfileEvents) {
+    if (_canDisableProfileEvents(disableProfileEvents)) {
       mergedSettings['send_profile_events'] = 0;
     }
     Future<Rows> work() async {
@@ -810,7 +811,7 @@ class ClickHouseConnection {
       mergedSettings.putIfAbsent(
           'max_execution_time', () => effectiveTimeout.inSeconds + 5);
     }
-    if (disableProfileEvents) {
+    if (_canDisableProfileEvents(disableProfileEvents)) {
       mergedSettings['send_profile_events'] = 0;
     }
     Future<void> work() async {
@@ -841,6 +842,9 @@ class ClickHouseConnection {
       return work();
     });
   }
+
+  bool _canDisableProfileEvents(bool requested) =>
+      requested && _server.version >= const ServerVersion(25, 11);
 
   // Returns the first row of a query as a Map, or null if no rows.
   Future<Map<String, Object?>?> queryRow(
@@ -1285,4 +1289,3 @@ class ClickHouseConnection {
     await _socket.flush();
   }
 }
-
