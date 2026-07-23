@@ -19,13 +19,15 @@ export 'src/errors.dart'
         BlockError,
         ErrAcquireConnTimeout,
         ErrConnectionClosed,
+        ErrAcquireConnNoAddress,
         ErrBatchAlreadySent,
         ErrBatchInvalid,
         ErrBatchNotSent,
         ErrBindMixedParamsFormats,
         ErrServerUnexpectedData,
         ErrUnsupportedServerRevision,
-        BatchAbortedException;
+        BatchAbortedException,
+        QueryCancelledException;
 export 'src/connection.dart'
     show
         ClickHouseConnection,
@@ -33,7 +35,11 @@ export 'src/connection.dart'
         ConnOpenStrategy,
         ClientInfo,
         ClickHouseLogger,
-        GetJwtFunc;
+        GetJwtFunc,
+        DialContext,
+        DialStrategy;
+export 'src/marshal.dart'
+    show ClickHouseValuer, ClickHouseScannable, unwrapClickHouseValue;
 export 'src/column/geo.dart' show GeoPoint;
 export 'src/external_table.dart' show ExternalTable;
 export 'src/pool.dart' show ClickHousePool, PoolStats;

@@ -7,6 +7,7 @@ import 'package:meta/meta.dart';
 
 import 'batch.dart';
 import 'bind.dart' as bind_lib;
+import 'errors.dart';
 import 'external_table.dart';
 import 'protocol/block.dart';
 import 'protocol/buffer.dart';
@@ -33,6 +34,35 @@ typedef ClickHouseLogger = void Function(
 
 // JWT provider — invoked per connection.
 typedef GetJwtFunc = Future<String> Function();
+
+// Context handed to a [ClickHouseOptions.dialStrategy] dialer. Mirrors the
+// richer information clickhouse-go's `DialStrategy` receives: a per-connection
+// [connId], the resolved [host]/[port] being attempted, and the full [options].
+@immutable
+class DialContext {
+  // Resolved address for this dial attempt.
+  final String host;
+  final int port;
+
+  // Monotonically increasing id, unique per dialed connection in this isolate.
+  // Analogous to clickhouse-go's connID (useful for round-robin / logging).
+  final int connId;
+
+  // The options the connection is being opened with (auth, TLS, timeouts, …).
+  final ClickHouseOptions options;
+
+  const DialContext({
+    required this.host,
+    required this.port,
+    required this.connId,
+    required this.options,
+  });
+}
+
+// Richer custom dialer. Receives a [DialContext] (connection id + resolved
+// address + options) and returns the transport socket. When set it takes
+// precedence over [ClickHouseOptions.dial]. The strategy owns TLS.
+typedef DialStrategy = Future<Socket> Function(DialContext ctx);
 
 // Caller-supplied client identification, sent as the client name.
 @immutable
@@ -104,6 +134,10 @@ class ClickHouseOptions {
   // `secure`/`skipVerify` are its concern.
   final Future<Socket> Function(String host, int port)? dial;
 
+  // Richer alternative to [dial]: receives a [DialContext] (connection id +
+  // resolved address + options). Takes precedence over [dial] when both are set.
+  final DialStrategy? dialStrategy;
+
   const ClickHouseOptions({
     this.host = 'localhost',
     this.port = 9000,
@@ -139,6 +173,7 @@ class ClickHouseOptions {
     this.getJwt,
     this.logger,
     this.dial,
+    this.dialStrategy,
   });
 
   // Returns a copy with the given fields overridden. Non-nullable fields keep
@@ -179,6 +214,7 @@ class ClickHouseOptions {
     GetJwtFunc? getJwt,
     ClickHouseLogger? logger,
     Future<Socket> Function(String host, int port)? dial,
+    DialStrategy? dialStrategy,
   }) {
     return ClickHouseOptions(
       host: host ?? this.host,
@@ -217,6 +253,7 @@ class ClickHouseOptions {
       getJwt: getJwt ?? this.getJwt,
       logger: logger ?? this.logger,
       dial: dial ?? this.dial,
+      dialStrategy: dialStrategy ?? this.dialStrategy,
     );
   }
 
@@ -532,8 +569,15 @@ class ClickHouseConnection {
   // through them on dial failure.
   static const String _jwtAuthMarker = 'jwt';
 
+  // Monotonic per-isolate connection id handed to a DialStrategy (≈ Go connID).
+  static int _connIdCounter = 0;
+
   static Future<ClickHouseConnection> connect(ClickHouseOptions opts) async {
     final attempts = _addressesToTry(opts);
+    if (attempts.isEmpty) {
+      throw const ErrAcquireConnNoAddress();
+    }
+    final connId = _connIdCounter++;
     Object? lastErr;
     for (final addr in attempts) {
       final colon = addr.lastIndexOf(':');
@@ -544,7 +588,16 @@ class ClickHouseConnection {
           : (opts.secure ? 9440 : 9000);
       try {
         final Socket socket;
-        if (opts.dial != null) {
+        if (opts.dialStrategy != null) {
+          // Richer custom dialer: gets connection id + resolved address + opts,
+          // and owns the transport (and any TLS). Wins over [dial].
+          socket = await opts.dialStrategy!(DialContext(
+            host: host,
+            port: port,
+            connId: connId,
+            options: opts,
+          ));
+        } else if (opts.dial != null) {
           // Custom dialer owns the transport (and any TLS).
           socket = await opts.dial!(host, port);
         } else if (opts.secure) {
@@ -594,15 +647,22 @@ class ClickHouseConnection {
   }
 
   static List<String> _addressesToTry(ClickHouseOptions opts) {
-    if (opts.addresses.isEmpty) return ['${opts.host}:${opts.port}'];
+    if (opts.addresses.isEmpty) {
+      // No explicit address list: fall back to host:port, unless host is blank —
+      // in which case there is nothing to dial (→ ErrAcquireConnNoAddress).
+      if (opts.host.trim().isEmpty) return const [];
+      return ['${opts.host}:${opts.port}'];
+    }
+    // Drop blank entries so a stray '' can't masquerade as a dial target.
+    final addrs = opts.addresses.where((a) => a.trim().isNotEmpty).toList();
+    if (addrs.isEmpty) return const [];
     switch (opts.connOpenStrategy) {
       case ConnOpenStrategy.inOrder:
-        return List.of(opts.addresses);
+        return addrs;
       case ConnOpenStrategy.roundRobin:
-        return List.of(opts.addresses); // simple rotation done across calls
+        return addrs; // simple rotation done across calls
       case ConnOpenStrategy.random:
-        final list = List.of(opts.addresses)..shuffle();
-        return list;
+        return addrs..shuffle();
     }
   }
 
@@ -679,8 +739,26 @@ class ClickHouseConnection {
     ClientInfo? clientInfo,
     // backpressure buffer for incoming blocks. null = unbounded (default).
     int? blockBufferSize,
+    // Per-query OpenTelemetry span. When any of these is set they override the
+    // connection-level span for this query only. A valid span needs both a
+    // 32-hex-char traceId and a 16-hex-char spanId.
+    String? traceId,
+    String? spanId,
+    String? traceState,
+    int? traceFlags,
+    // Per-query timezone override for decoding DateTime/DateTime64 columns in
+    // the result (IANA name, e.g. 'Asia/Kolkata'). Defaults to the server's
+    // session timezone. Mirrors clickhouse-go's WithUserLocation.
+    String? timezone,
+    // External cancellation: complete this future to abort the in-flight query
+    // (ClientCancel + close), surfacing a [QueryCancelledException]. The Dart
+    // analogue of clickhouse-go's context cancellation. The connection is closed
+    // and must not be reused afterwards.
+    Future<void>? cancelTrigger,
   }) async {
     final effectiveSql = args == null ? sql : bind_lib.bind(sql, args);
+    final ServerContext? querySc =
+        timezone != null ? serverContext.withUserTimezone(timezone) : null;
     // Auto-append `max_execution_time` when a timeout is provided, so the
     // server also enforces the deadline.
     final effectiveTimeout = timeout ?? _opts.queryTimeout;
@@ -699,6 +777,10 @@ class ClickHouseConnection {
       // caller, whether they are still awaiting the first block or draining the
       // stream.
       var timedOut = false;
+      var cancelled = false;
+      // Armed while this query owns the connection; disarmed when it settles so
+      // a late trigger can't abort a *subsequent* query on a reused connection.
+      var cancelArmed = true;
       Timer? deadline;
       TimeoutException timeoutErr() =>
           TimeoutException('ClickHouse query timed out after $effectiveTimeout');
@@ -708,6 +790,11 @@ class ClickHouseConnection {
           _cancel().catchError((_) {});
         });
       }
+      cancelTrigger?.then((_) {
+        if (!cancelArmed) return;
+        cancelled = true;
+        _cancel().catchError((_) {});
+      }).catchError((_) {});
       final Block firstBlock;
       try {
         await _sendQuery(effectiveSql,
@@ -716,10 +803,16 @@ class ClickHouseConnection {
             settings: mergedSettings,
             parameters: parameters,
             externalTables: externalTables,
-            clientInfo: clientInfo);
-        firstBlock = await _firstBlock();
+            clientInfo: clientInfo,
+            traceId: traceId,
+            spanId: spanId,
+            traceState: traceState,
+            traceFlags: traceFlags);
+        firstBlock = await _firstBlock(sc: querySc);
       } catch (e) {
         deadline?.cancel();
+        cancelArmed = false;
+        if (cancelled) throw const QueryCancelledException();
         if (timedOut) throw timeoutErr();
         rethrow;
       }
@@ -749,14 +842,22 @@ class ClickHouseConnection {
         onTotals: (block) {
           totalsBlock = block;
         },
+        sc: querySc,
       ).then((_) {
         deadline?.cancel();
+        cancelArmed = false;
         streamController.close();
       }).catchError((Object e) {
         deadline?.cancel();
-        // If the deadline fired, the socket close surfaces here as a generic
-        // error — translate it to the timeout the caller asked about.
-        streamController.addError(timedOut ? timeoutErr() : e);
+        cancelArmed = false;
+        // If the deadline fired or the caller cancelled, the socket close
+        // surfaces here as a generic error — translate it to the specific
+        // exception the caller asked about.
+        streamController.addError(cancelled
+            ? const QueryCancelledException()
+            : timedOut
+                ? timeoutErr()
+                : e);
         streamController.close();
       });
       // Decrement the outstanding count when the consumer pulls a block,
@@ -802,6 +903,14 @@ class ClickHouseConnection {
     List<Object?>? args,
     bool disableProfileEvents = false,
     ClientInfo? clientInfo,
+    // Per-query OpenTelemetry span (overrides the connection-level span).
+    String? traceId,
+    String? spanId,
+    String? traceState,
+    int? traceFlags,
+    // External cancellation trigger — see query(). Completing it aborts the
+    // in-flight exec (ClientCancel + close) and throws a QueryCancelledException.
+    Future<void>? cancelTrigger,
   }) async {
     _guardIdle();
     final effectiveSql = args == null ? sql : bind_lib.bind(sql, args);
@@ -821,7 +930,11 @@ class ClickHouseConnection {
           settings: mergedSettings,
           parameters: parameters,
           externalTables: externalTables,
-          clientInfo: clientInfo);
+          clientInfo: clientInfo,
+          traceId: traceId,
+          spanId: spanId,
+          traceState: traceState,
+          traceFlags: traceFlags);
       await _processPackets(
         onData: (_) {},
         onProgress: onProgress,
@@ -832,14 +945,34 @@ class ClickHouseConnection {
     }
 
     return _run(() {
+      var cancelled = false;
+      var cancelArmed = true;
+      cancelTrigger?.then((_) {
+        if (!cancelArmed) return;
+        cancelled = true;
+        _cancel().catchError((_) {});
+      }).catchError((_) {});
+
+      Future<void> guarded() async {
+        try {
+          await work();
+        } catch (e) {
+          if (cancelled) throw const QueryCancelledException();
+          rethrow;
+        } finally {
+          cancelArmed = false;
+        }
+      }
+
       if (effectiveTimeout != null) {
-        return work().timeout(effectiveTimeout, onTimeout: () async {
+        return guarded().timeout(effectiveTimeout, onTimeout: () async {
+          cancelArmed = false;
           await _cancel();
           throw TimeoutException(
               'ClickHouse exec timed out after $effectiveTimeout');
         });
       }
-      return work();
+      return guarded();
     });
   }
 
@@ -856,6 +989,7 @@ class ClickHouseConnection {
     Duration? timeout,
     List<ExternalTable>? externalTables,
     List<Object?>? args,
+    String? timezone,
   }) async {
     final rows = await query(sql,
         queryId: queryId,
@@ -864,7 +998,8 @@ class ClickHouseConnection {
         parameters: parameters,
         timeout: timeout,
         externalTables: externalTables,
-        args: args);
+        args: args,
+        timezone: timezone);
     try {
       if (!await rows.next()) return null;
       return rows.toMap();
@@ -884,6 +1019,7 @@ class ClickHouseConnection {
     Duration? timeout,
     List<ExternalTable>? externalTables,
     List<Object?>? args,
+    String? timezone,
   }) async {
     final rows = await query(sql,
         queryId: queryId,
@@ -892,7 +1028,8 @@ class ClickHouseConnection {
         parameters: parameters,
         timeout: timeout,
         externalTables: externalTables,
-        args: args);
+        args: args,
+        timezone: timezone);
     final out = <T>[];
     try {
       while (await rows.next()) {
@@ -1083,6 +1220,12 @@ class ClickHouseConnection {
     Map<String, String>? parameters,
     List<ExternalTable>? externalTables,
     ClientInfo? clientInfo,
+    // Per-query OpenTelemetry span overrides; fall back to the connection-level
+    // span from _opts when not provided for this query.
+    String? traceId,
+    String? spanId,
+    String? traceState,
+    int? traceFlags,
   }) async {
     _log('debug', 'send query', {
       if (queryId != null && queryId.isNotEmpty) 'query_id': queryId,
@@ -1092,21 +1235,23 @@ class ClickHouseConnection {
     // Real local socket address, sent as the initial_address field.
     final localAddr = _opts.initialAddress ??
         '${_socket.address.address}:${_socket.port}';
-    // Compose the ClientInfo string if provided.
-    // Per-query [clientInfo] wins over the connection-level one.
+    // Compose the ClientInfo string. Per-query [clientInfo] wins over the
+    // connection-level one. Language + OS metadata (`lv:` / `os:`) is always
+    // appended to the parenthesised comment, matching clickhouse-go's
+    // ClientInfo.String() — so system.query_log records the client's runtime.
     final effectiveCi = clientInfo ?? _opts.clientInfo;
-    String? clientNameOverride;
-    if (effectiveCi != null) {
-      final ci = effectiveCi;
-      final parts = <String>[];
-      for (final p in ci.products) {
-        parts.add('${p.name}/${p.version}');
-      }
-      parts.add('$clientName/$clientVersionMajor.$clientVersionMinor.$clientVersionPatch');
-      final base = parts.join(' ');
-      final comments = ci.comments.isEmpty ? '' : ' (${ci.comments.join('; ')})';
-      clientNameOverride = '$base$comments';
-    }
+    final parts = <String>[
+      for (final p in effectiveCi?.products ?? const <({String name, String version})>[])
+        '${p.name}/${p.version}',
+      '$clientName/$clientVersionMajor.$clientVersionMinor.$clientVersionPatch',
+    ];
+    final commentChunks = <String>[
+      ...?effectiveCi?.comments,
+      'lv:dart/${Platform.version.split(' ').first}',
+      'os:${Platform.operatingSystem}',
+    ];
+    final clientNameOverride =
+        '${parts.join(' ')} (${commentChunks.join('; ')})';
     encodeQuery(
       buf: _buffer,
       queryId: queryId ?? '',
@@ -1114,10 +1259,10 @@ class ClickHouseConnection {
       initialUser: _opts.initialUser,
       initialAddress: localAddr,
       clientNameOverride: clientNameOverride,
-      traceId: _opts.traceId,
-      spanId: _opts.spanId,
-      traceState: _opts.traceState,
-      traceFlags: _opts.traceFlags,
+      traceId: traceId ?? _opts.traceId,
+      spanId: spanId ?? _opts.spanId,
+      traceState: traceState ?? _opts.traceState,
+      traceFlags: traceFlags ?? _opts.traceFlags,
       body: body,
       revision: _revision,
       compress: _opts.compress,
@@ -1139,17 +1284,48 @@ class ClickHouseConnection {
     return _opts.compressionMethod ?? CompressionMethod.lz4;
   }
 
+  // Default cap on how many bytes are compressed into a single frame before the
+  // frame is flushed to the socket — matches clickhouse-go's 10 MiB default.
+  static const int _defaultMaxCompressionBuffer = 10 * 1024 * 1024;
+
   Future<void> _sendData(Block block, String name) async {
     _buffer.writeByte(clientData);
     _buffer.writeString(name);
     final method = _effectiveCompressionMethod;
     if (method != CompressionMethod.none) {
-      // Encode block into a temporary buffer, then compress
+      // Encode block into a temporary buffer, then compress.
       final tmp = ClickHouseBuffer();
       block.encode(tmp, _revision);
       final uncompressed = tmp.bytes;
+      final maxBuf =
+          _opts.dsnMaxCompressionBuffer ?? _defaultMaxCompressionBuffer;
+      if (uncompressed.length > maxBuf) {
+        // Large block: split the encoded bytes into <= maxBuf chunks, each sent
+        // as its own compressed frame and flushed to the socket immediately, so
+        // the write buffer never holds the whole compressed block at once. The
+        // server reassembles the frames into the byte stream and decodes the
+        // block (multiple frames per ClientData packet is valid — this mirrors
+        // clickhouse-go's per-column `compressionBuffer` flush).
+        var offset = 0;
+        while (offset < uncompressed.length) {
+          final end = offset + maxBuf < uncompressed.length
+              ? offset + maxBuf
+              : uncompressed.length;
+          final chunk = Uint8List.sublistView(uncompressed, offset, end);
+          final frameBytes = <int>[];
+          writeCompressedFrame(method, chunk, frameBytes,
+              level: _opts.compressLevel);
+          _buffer.writeRaw(frameBytes);
+          // First iteration flushes the ClientData header + first frame;
+          // subsequent iterations flush continuation frames of the same packet.
+          await _flush();
+          offset = end;
+        }
+        return;
+      }
       final frameBytes = <int>[];
-      writeCompressedFrame(method, uncompressed, frameBytes);
+      writeCompressedFrame(method, uncompressed, frameBytes,
+          level: _opts.compressLevel);
       _buffer.writeRaw(frameBytes);
     } else {
       block.encode(_buffer, _revision);
@@ -1158,18 +1334,19 @@ class ClickHouseConnection {
   }
 
   // compressible=true only for serverData/Totals/Extremes; Log and ProfileEvents are raw.
-  Future<Block> _readData({bool compressible = true}) async {
+  // [sc] overrides the decode ServerContext (per-query timezone); null = default.
+  Future<Block> _readData({bool compressible = true, ServerContext? sc}) async {
     await _reader.readString(); // block name — ignored
     if (_opts.compress && compressible) {
-      return _readCompressedBlock();
+      return _readCompressedBlock(sc: sc);
     }
-    return Block.decode(_reader, _revision, sc: serverContext);
+    return Block.decode(_reader, _revision, sc: sc ?? serverContext);
   }
 
   // Read one compressed frame from the TCP stream and decode the Block.
   // Method byte in the frame header selects the codec; ZSTD/Brotli require
   // codecs registered via [registerCodec].
-  Future<Block> _readCompressedBlock() async {
+  Future<Block> _readCompressedBlock({ServerContext? sc}) async {
     // Read the 25-byte frame header to get sizes
     final header = await _reader.readBytes(25);
     final headerBd = ByteData.sublistView(header);
@@ -1186,20 +1363,21 @@ class ClickHouseConnection {
 
     final (decompressed, _) = readCompressedFrame(frame, 0);
     final tmpReader = ClickHouseReader.fromBytes(decompressed);
-    return Block.decode(tmpReader, _revision, sc: serverContext);
+    return Block.decode(tmpReader, _revision, sc: sc ?? serverContext);
   }
 
   // Reads packets until ServerData (schema/first block) or ServerEndOfStream.
-  Future<Block> _firstBlock() async {
+  // [sc] overrides the decode ServerContext (per-query timezone).
+  Future<Block> _firstBlock({ServerContext? sc}) async {
     while (true) {
       final packet = await _reader.readByte();
       switch (packet) {
         case serverData:
-          return _readData();
+          return _readData(sc: sc);
         case serverEndOfStream:
           return Block(); // DDL or empty result
         default:
-          await _handlePacket(packet, onData: null);
+          await _handlePacket(packet, onData: null, sc: sc);
       }
     }
   }
@@ -1211,6 +1389,7 @@ class ClickHouseConnection {
     void Function(List<ServerLog>)? onLog,
     void Function(List<ProfileEvent>)? onProfileEvents,
     void Function(Block)? onTotals,
+    ServerContext? sc,
   }) async {
     while (true) {
       final packet = await _reader.readByte();
@@ -1223,6 +1402,7 @@ class ClickHouseConnection {
         onLog: onLog,
         onProfileEvents: onProfileEvents,
         onTotals: onTotals,
+        sc: sc,
       );
     }
   }
@@ -1235,22 +1415,23 @@ class ClickHouseConnection {
     void Function(List<ServerLog>)? onLog,
     void Function(List<ProfileEvent>)? onProfileEvents,
     void Function(Block)? onTotals,
+    ServerContext? sc,
   }) async {
     switch (packet) {
       case serverData:
-        final block = await _readData();
+        final block = await _readData(sc: sc);
         if (onData != null && block.rows > 0) {
           await onData(block);
         }
       case serverTotals:
-        final block = await _readData();
+        final block = await _readData(sc: sc);
         if (onTotals != null && block.rows > 0) {
           onTotals(block);
         } else if (onData != null && block.rows > 0) {
           await onData(block);
         }
       case serverExtremes:
-        final block = await _readData();
+        final block = await _readData(sc: sc);
         if (onData != null && block.rows > 0) {
           await onData(block);
         }

@@ -42,4 +42,64 @@ void main() {
   test('single-quote inside a string arg is escaped', () async {
     expect(await scalar(bind('SELECT ?', ["it's"])), equals("it's"));
   });
+
+  // ── A8: multi-row VALUES via a List<GroupSet> ───────────────────────────────
+  group('multi-row VALUES (List<GroupSet>)', () {
+    test('inserts several rows in one bound statement', () async {
+      await withTable(
+        conn,
+        'bind_multirow',
+        'CREATE TABLE bind_multirow (id UInt32, name String) '
+            'ENGINE = MergeTree ORDER BY id',
+        () async {
+          final rows = [
+            const GroupSet([1, 'alice']),
+            const GroupSet([2, 'bob']),
+            const GroupSet([3, 'carol']),
+          ];
+          // bind() renders the List<GroupSet> as `(1, 'alice'), (2, 'bob'), ...`.
+          await conn.exec(
+              bind('INSERT INTO bind_multirow (id, name) VALUES ?', [rows]));
+
+          final out = await conn.selectAll(
+            'SELECT id, name FROM bind_multirow ORDER BY id',
+            (r) => (r['id'] as int, r['name'] as String),
+          );
+          expect(out, equals([(1, 'alice'), (2, 'bob'), (3, 'carol')]));
+        },
+      );
+    });
+  });
+
+  // ── B4: DateTime binds carry an explicit UTC zone ───────────────────────────
+  group('timezone-safe DateTime binding', () {
+    // A bound DateTime must round-trip to the same instant even when the server
+    // session runs in a non-UTC timezone. Without the explicit 'UTC' zone the
+    // server would reinterpret the wall-clock string in its session tz.
+    test('round-trips under a non-UTC session_timezone', () async {
+      final instant = DateTime.utc(2024, 6, 1, 8, 30, 0);
+      final rows = await conn.query(
+        bind('SELECT toUnixTimestamp(?) AS ts', [instant]),
+        settings: {'session_timezone': 'Asia/Kolkata'},
+      );
+      await rows.next();
+      final ts = rows.get<int>(0);
+      await rows.close();
+      expect(ts, equals(instant.millisecondsSinceEpoch ~/ 1000));
+    });
+
+    test('DateTime64(ms) round-trips under a non-UTC session_timezone',
+        () async {
+      final instant = DateTime.utc(2024, 6, 1, 8, 30, 0, 123);
+      final rows = await conn.query(
+        bind('SELECT toUnixTimestamp64Milli(@ts) AS ts',
+            [NamedDateValue('ts', instant, TimeUnit.milliseconds)]),
+        settings: {'session_timezone': 'America/New_York'},
+      );
+      await rows.next();
+      final ts = rows.get<int>(0);
+      await rows.close();
+      expect(ts, equals(instant.millisecondsSinceEpoch));
+    });
+  });
 }

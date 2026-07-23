@@ -20,9 +20,17 @@ void main() {
     test('string with backslash', () {
       expect(formatValue(r'a\b'), equals(r"'a\\b'"));
     });
-    test('DateTime UTC → toDateTime literal', () {
+    test('DateTime UTC → toDateTime literal carries an explicit UTC zone', () {
       final dt = DateTime.utc(2024, 3, 15, 10, 30, 0);
-      expect(formatValue(dt), equals("toDateTime('2024-03-15 10:30:00')"));
+      expect(formatValue(dt), equals("toDateTime('2024-03-15 10:30:00', 'UTC')"));
+    });
+    test('a local DateTime is converted to UTC before formatting', () {
+      // Whatever the host tz, the rendered literal is the UTC instant + 'UTC'.
+      final local = DateTime(2024, 3, 15, 10, 30, 0); // local wall clock
+      final utc = local.toUtc();
+      final expected =
+          "toDateTime('${utc.toIso8601String().replaceFirst('T', ' ').split('.').first}', 'UTC')";
+      expect(formatValue(local), equals(expected));
     });
     test('List of ints', () {
       expect(formatValue([1, 2, 3]), equals('[1, 2, 3]'));
@@ -38,6 +46,21 @@ void main() {
     });
     test('ArraySet → square-bracket list', () {
       expect(formatValue(const ArraySet([1, 2])), equals('[1, 2]'));
+    });
+    test('List<GroupSet> → comma-joined tuples (no array brackets)', () {
+      // The multi-row VALUES idiom: (1, 'a'), (2, 'b').
+      final rows = [
+        const GroupSet([1, 'a']),
+        const GroupSet([2, 'b']),
+      ];
+      expect(formatValue(rows), equals("(1, 'a'), (2, 'b')"));
+    });
+    test('single-element List<GroupSet> → one tuple, still no brackets', () {
+      expect(formatValue([const GroupSet([1, 2])]), equals('(1, 2)'));
+    });
+    test('a List that is NOT all GroupSet still renders as an array', () {
+      expect(formatValue([const GroupSet([1]), 2]),
+          equals('[(1), 2]'));
     });
   });
 
@@ -182,18 +205,18 @@ void main() {
     test('NamedDateValue formats at each precision', () {
       final dt = DateTime.utc(2021, 1, 2, 3, 4, 5, 123, 456);
       expect(bind('SELECT @d', [NamedDateValue('d', dt)]),
-          equals("SELECT toDateTime('2021-01-02 03:04:05')"));
+          equals("SELECT toDateTime('2021-01-02 03:04:05', 'UTC')"));
       expect(
           bind('SELECT @d',
               [NamedDateValue('d', dt, TimeUnit.milliseconds)]),
-          equals("SELECT toDateTime64('2021-01-02 03:04:05.123', 3)"));
+          equals("SELECT toDateTime64('2021-01-02 03:04:05.123', 3, 'UTC')"));
       expect(
           bind('SELECT @d',
               [NamedDateValue('d', dt, TimeUnit.microseconds)]),
-          equals("SELECT toDateTime64('2021-01-02 03:04:05.123456', 6)"));
+          equals("SELECT toDateTime64('2021-01-02 03:04:05.123456', 6, 'UTC')"));
       expect(
           bind('SELECT @d', [NamedDateValue('d', dt, TimeUnit.nanoseconds)]),
-          equals("SELECT toDateTime64('2021-01-02 03:04:05.123456000', 9)"));
+          equals("SELECT toDateTime64('2021-01-02 03:04:05.123456000', 9, 'UTC')"));
     });
   });
 

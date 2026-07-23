@@ -4,6 +4,47 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## 0.2.0
+
+Feature-parity release with the official Go driver on the native transport,
+validated against ClickHouse 26.6 (plus 24.3 / 25.1). Test coverage 94.7%.
+
+### Added
+- **Native ZSTD compression** — a pure-Dart ZSTD codec is now built in for
+  `CompressionMethod.zstd` in both directions (decodes real libzstd frames,
+  encodes valid frames). A `registerCodec(CompressionMethod.zstd, …)` still
+  overrides the built-in (e.g. an FFI libzstd).
+- **Per-query OpenTelemetry span** — `traceId` / `spanId` / `traceState` /
+  `traceFlags` on `query()` / `exec()`, overriding the connection-level span.
+- **Per-query timezone** — `timezone:` on `query()` / `queryRow()` /
+  `selectAll()` decodes `DateTime` / `DateTime64` results in a chosen IANA zone.
+- **External query cancellation** — a `cancelTrigger` future on `query()` /
+  `exec()` aborts an in-flight operation with `QueryCancelledException`.
+- **`Batch.appendRows(Rows, {flushEvery})`** — client-side `INSERT … SELECT`,
+  piping a query result straight into a batch.
+- **Custom-type marshaling** — `ClickHouseValuer` (write, unwrapped on append)
+  and `ClickHouseScannable` + `Rows.scanInto` / `scanIntoByName` (read).
+- **`DialContext` / `dialStrategy`** — a richer dialer receiving the connection
+  id, resolved address, and options (takes precedence over `dial`).
+- **`ColumnType.scanType`** — the Dart `Type` each column decodes to.
+- **`ErrAcquireConnNoAddress`** — sentinel thrown when no usable address is
+  configured.
+- Language + OS metadata (`lv:dart/…`, `os:…`) in the client-info string, so
+  `system.query_log` records the client runtime.
+
+### Changed
+- **LZ4HC** now runs a real high-compression (hash-chain) encoder instead of
+  aliasing plain LZ4; `compressLevel` scales the search depth.
+- **`maxCompressionBuffer`** is now honored — a large insert block is split
+  across multiple compressed frames (flushed between chunks) to bound memory.
+
+### Fixed
+- **Timezone-safe `DateTime` binding** — bound `DateTime` / `DateTime64`
+  literals now carry an explicit `UTC` zone, fixing misreads when the server
+  session timezone is not UTC.
+- **Multi-row `VALUES` binding** — a `List<GroupSet>` renders as comma-joined
+  tuples (`(…), (…)`) instead of an array, for `INSERT … VALUES (?,?),(?,?)`.
+
 ## 0.1.1
 
 ### Changed

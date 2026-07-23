@@ -2,6 +2,7 @@
 // column timezone, String/int/null inputs, invalid inputs, rawTicksAt, reset.
 import 'package:clickhouse/src/column/datetime.dart';
 import 'package:clickhouse/src/column/registry.dart';
+import 'package:clickhouse/src/protocol/server_context.dart';
 import 'package:test/test.dart';
 
 import 'round_trip.dart';
@@ -54,6 +55,42 @@ void main() {
       expect(c.rawTicksAt(0), equals(1500));
       c.reset();
       expect(c.rowCount, equals(0));
+    });
+  });
+
+  // A3: a per-query timezone override (ServerContext.userTimezone) wins over
+  // the column's own declared timezone when decoding — the unit-level analogue
+  // of `query(..., timezone: ...)`.
+  group('per-query timezone override (userTimezone)', () {
+    test('overrides a plain DateTime column (no column tz)', () async {
+      const sc = ServerContext(timezone: 'UTC', userTimezone: 'Asia/Kolkata');
+      final c = await roundTripColumn(
+          'DateTime', [DateTime.utc(2021, 1, 1, 0, 0, 0)],
+          sc: sc);
+      final v = c.valueAt(0) as DateTime;
+      // 00:00 UTC seen in +05:30 → 05:30 wall clock.
+      expect(v.hour, equals(5));
+      expect(v.minute, equals(30));
+    });
+
+    test('wins over an explicit column timezone', () async {
+      // Column declares America/New_York, but the per-query override is Kolkata.
+      const sc =
+          ServerContext(timezone: 'UTC', userTimezone: 'Asia/Kolkata');
+      final c = await roundTripColumn(
+          "DateTime('America/New_York')", [DateTime.utc(2021, 1, 1, 0, 0, 0)],
+          sc: sc);
+      final v = c.valueAt(0) as DateTime;
+      expect(v.hour, equals(5));
+      expect(v.minute, equals(30));
+    });
+
+    test('no override → column/server timezone is used', () async {
+      const sc = ServerContext(timezone: 'UTC');
+      final c = await roundTripColumn(
+          'DateTime', [DateTime.utc(2021, 1, 1, 0, 0, 0)],
+          sc: sc);
+      expect((c.valueAt(0) as DateTime), equals(DateTime.utc(2021, 1, 1)));
     });
   });
 
