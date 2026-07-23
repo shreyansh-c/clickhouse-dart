@@ -7,15 +7,17 @@
 //   0x96 Deflate
 //   0x97 Brotli
 //
-// LZ4 and GZIP/Deflate are implemented natively here (GZIP/Deflate via
-// `dart:io`'s codecs). ZSTD and Brotli require external Dart packages —
-// callers can register a [Codec] implementation via [registerCodec].
+// LZ4, LZ4HC, ZSTD and GZIP/Deflate are implemented natively here (GZIP/Deflate
+// via `dart:io`'s codecs; ZSTD via zstd.dart). A caller can override the
+// built-in ZSTD — or add Brotli — by registering a [Codec] via [registerCodec];
+// a registered codec always takes precedence over the built-in one.
 
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'city_hash.dart';
 import 'lz4.dart' as lz4;
+import 'zstd.dart' as zstd;
 
 enum CompressionMethod {
   none(0x82), // unused for none — block is sent raw
@@ -56,11 +58,16 @@ const int _headerSize = 25;
 void writeCompressedFrame(
   CompressionMethod method,
   Uint8List data,
-  List<int> out,
-) {
-  if (method == CompressionMethod.lz4 || method == CompressionMethod.lz4hc) {
-    // Delegate to existing LZ4 frame writer for backwards compat.
+  List<int> out, {
+  int? level,
+}) {
+  if (method == CompressionMethod.lz4) {
     lz4.writeLZ4Frame(data, out);
+    return;
+  }
+  if (method == CompressionMethod.lz4hc) {
+    // True high-compression LZ4: longer match search, identical wire format.
+    lz4.writeLZ4Frame(data, out, highCompression: true, level: level ?? 9);
     return;
   }
   final Uint8List compressed;
@@ -74,6 +81,9 @@ void writeCompressedFrame(
       compressed = Uint8List.fromList(
           ZLibCodec(raw: true).encode(data));
     case CompressionMethod.zstd:
+      // Built-in ZSTD, unless a codec was registered to override it.
+      final codec = _registered[CompressionMethod.zstd];
+      compressed = codec != null ? codec.compress(data) : zstd.zstdCompress(data);
     case CompressionMethod.brotli:
       final codec = _registered[method];
       if (codec == null) {
@@ -144,12 +154,11 @@ void writeCompressedFrame(
       decompressed = Uint8List.fromList(
           ZLibCodec(raw: true).decode(compressedData));
     case 0x90:
+      // Built-in ZSTD, unless a codec was registered to override it.
       final codec = _registered[CompressionMethod.zstd];
-      if (codec == null) {
-        throw StateError(
-            'compression: ZSTD frame requires a registered Codec (registerCodec(CompressionMethod.zstd, ...))');
-      }
-      decompressed = codec.decompress(compressedData, uncompressedSize);
+      decompressed = codec != null
+          ? codec.decompress(compressedData, uncompressedSize)
+          : zstd.zstdDecompress(compressedData, uncompressedSize);
     case 0x97:
       final codec = _registered[CompressionMethod.brotli];
       if (codec == null) {

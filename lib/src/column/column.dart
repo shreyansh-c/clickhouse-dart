@@ -22,6 +22,10 @@ abstract class Column<T> {
   // valueAt returns the Dart value at row index i.
   T valueAt(int i);
 
+  // The Dart type [valueAt] produces for this column (the reified [T]). Mirrors
+  // clickhouse-go's `ColumnType.ScanType()`. Composites report `Object?`.
+  Type get scanType => T;
+
   // reset clears internal storage so the column can be reused.
   void reset();
 

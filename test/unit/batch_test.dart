@@ -1,5 +1,7 @@
 // Unit tests for ClickHouseBatch / BatchColumn / Named / appendFromMap and the
 // batch lifecycle — no server required (columns built in-memory).
+import 'dart:async';
+
 import 'package:clickhouse/clickhouse.dart';
 import 'package:clickhouse/src/batch.dart';
 import 'package:clickhouse/src/column/integers.dart';
@@ -13,6 +15,19 @@ ClickHouseBatch makeBatch() {
     columns: [UInt32Column('id'), StringColumn('name')],
   );
   return createBatch(block, () async {}, () {});
+}
+
+// An in-memory Rows over a single block (no server).
+Rows inMemoryRows(List<(int, String)> data) {
+  final id = UInt32Column('id');
+  final name = StringColumn('name');
+  for (final (i, n) in data) {
+    id.addValue(i);
+    name.addValue(n);
+  }
+  final block = Block(columnNames: ['id', 'name'], columns: [id, name]);
+  final ctrl = StreamController<Block>()..close();
+  return Rows(firstBlock: block, stream: ctrl.stream);
 }
 
 void main() {
@@ -121,6 +136,41 @@ void main() {
       final batch = makeBatch();
       expect(batch.columnNames, equals(['id', 'name']));
       expect(batch.columnCount, equals(2));
+    });
+  });
+
+  group('appendRows (A4)', () {
+    test('copies every source row into the batch by position', () async {
+      final batch = makeBatch();
+      final src = inMemoryRows([(1, 'a'), (2, 'b'), (3, 'c')]);
+      final n = await batch.appendRows(src);
+      expect(n, equals(3));
+      expect(batch.rows, equals(3));
+      // Values landed in the right columns.
+      expect(batch.column(0).rowCount, equals(3));
+      expect(batch.column(1).rowCount, equals(3));
+    });
+
+    test('closes the source Rows after draining', () async {
+      final batch = makeBatch();
+      final src = inMemoryRows([(1, 'a')]);
+      await batch.appendRows(src);
+      expect(src.isClosed, isTrue);
+    });
+
+    test('an empty source appends nothing but still closes it', () async {
+      final batch = makeBatch();
+      final src = inMemoryRows([]);
+      expect(await batch.appendRows(src), equals(0));
+      expect(batch.rows, equals(0));
+      expect(src.isClosed, isTrue);
+    });
+
+    test('throws if the batch was already sent', () async {
+      final batch = makeBatch();
+      await batch.send();
+      expect(() => batch.appendRows(inMemoryRows([(1, 'a')])),
+          throwsA(isA<ErrBatchAlreadySent>()));
     });
   });
 

@@ -108,7 +108,11 @@ String formatValue(Object? v) {
   if (v is BigInt) return v.toString();
   if (v is DateTime) {
     final s = v.toUtc().toIso8601String().replaceFirst('T', ' ').split('.').first;
-    return "toDateTime('$s')";
+    // Emit an explicit 'UTC' timezone. `toDateTime('<str>')` without a zone is
+    // parsed by the server in its *session* timezone, so a bare UTC wall-clock
+    // string would be misread whenever the server tz isn't UTC. Tagging 'UTC'
+    // makes the literal unambiguous (mirrors clickhouse-go's explicit-tz bind).
+    return "toDateTime('$s', 'UTC')";
   }
   if (v is String) {
     final escaped = v.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
@@ -122,6 +126,13 @@ String formatValue(Object? v) {
   }
   if (v is ArraySet) {
     return '[${v.values.map(formatValue).join(', ')}]';
+  }
+  // A List of GroupSet renders as comma-joined tuples with NO surrounding array
+  // brackets — the idiom for multi-row `INSERT ... VALUES (?,?),(?,?)`. Mirrors
+  // clickhouse-go's special case for `[]GroupSet`. Must be checked before the
+  // generic List branch, which would otherwise wrap it in `[...]`.
+  if (v is List && v.isNotEmpty && v.every((e) => e is GroupSet)) {
+    return v.map(formatValue).join(', ');
   }
   if (v is List) {
     return '[${v.map(formatValue).join(', ')}]';
@@ -143,27 +154,30 @@ String formatValue(Object? v) {
 String _formatNamedDateValue(NamedDateValue v) {
   final ts = v.value.toUtc();
   final iso = ts.toIso8601String().replaceFirst('T', ' ');
+  // Values are converted to UTC above, so every literal carries an explicit
+  // 'UTC' zone — otherwise the server would reinterpret the wall-clock string in
+  // its session timezone. Matches formatValue()'s DateTime handling.
   switch (v.scale) {
     case TimeUnit.seconds:
       final s = iso.split('.').first;
-      return "toDateTime('$s')";
+      return "toDateTime('$s', 'UTC')";
     case TimeUnit.milliseconds:
       final s = iso.split('.').first;
       final ms = ts.millisecond.toString().padLeft(3, '0');
-      return "toDateTime64('$s.$ms', 3)";
+      return "toDateTime64('$s.$ms', 3, 'UTC')";
     case TimeUnit.microseconds:
       final s = iso.split('.').first;
       final us = (ts.millisecond * 1000 + ts.microsecond)
           .toString()
           .padLeft(6, '0');
-      return "toDateTime64('$s.$us', 6)";
+      return "toDateTime64('$s.$us', 6, 'UTC')";
     case TimeUnit.nanoseconds:
       final s = iso.split('.').first;
       final us = (ts.millisecond * 1000 + ts.microsecond)
           .toString()
           .padLeft(6, '0');
       // Dart has no sub-microsecond precision — pad nanos with three zeros.
-      return "toDateTime64('$s.${us}000', 9)";
+      return "toDateTime64('$s.${us}000', 9, 'UTC')";
   }
 }
 

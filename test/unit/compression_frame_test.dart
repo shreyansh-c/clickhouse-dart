@@ -29,6 +29,33 @@ void main() {
     expect(roundTrip(CompressionMethod.gzip), equals(data));
   });
 
+  // A5: a large payload split into <= maxBuf chunks — each its own frame —
+  // reassembles to the original when the frames are read back-to-back. This is
+  // exactly what the server does with a multi-frame ClientData packet.
+  test('bytes split across multiple frames reassemble to the original', () {
+    final big = Uint8List.fromList(List.generate(5000, (i) => (i * 13) % 251));
+    const maxBuf = 1024;
+    final wire = <int>[];
+    for (var off = 0; off < big.length; off += maxBuf) {
+      final end = (off + maxBuf).clamp(0, big.length);
+      writeCompressedFrame(
+          CompressionMethod.lz4, Uint8List.sublistView(big, off, end), wire);
+    }
+    // Read every frame in sequence and concatenate.
+    final wireBytes = Uint8List.fromList(wire);
+    final reassembled = <int>[];
+    var offset = 0;
+    var frames = 0;
+    while (offset < wireBytes.length) {
+      final (dec, consumed) = readCompressedFrame(wireBytes, offset);
+      reassembled.addAll(dec);
+      offset += consumed;
+      frames++;
+    }
+    expect(frames, greaterThan(1), reason: 'payload should span several frames');
+    expect(reassembled, equals(big));
+  });
+
   test('deflate (raw) frame round-trips', () {
     expect(roundTrip(CompressionMethod.deflate), equals(data));
   });
@@ -37,8 +64,13 @@ void main() {
     expect(lookupCodec(CompressionMethod.brotli), isNull);
   });
 
-  test('writing a ZSTD frame without a codec throws', () {
-    expect(() => writeCompressedFrame(CompressionMethod.zstd, data, <int>[]),
+  // A10: ZSTD is built in — a frame round-trips with no registered codec.
+  test('ZSTD frame round-trips using the built-in codec', () {
+    expect(roundTrip(CompressionMethod.zstd), equals(data));
+  });
+
+  test('writing a Brotli frame without a codec still throws', () {
+    expect(() => writeCompressedFrame(CompressionMethod.brotli, data, <int>[]),
         throwsA(isA<StateError>()));
   });
 

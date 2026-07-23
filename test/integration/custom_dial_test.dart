@@ -55,4 +55,85 @@ void main() {
       await conn.close();
     }
   });
+
+  // B2: dialStrategy — the richer dialer that receives a DialContext
+  // (connection id + resolved address + options), mirroring clickhouse-go's
+  // DialStrategy.
+  group('dialStrategy (B2)', () {
+    test('receives the resolved address, options and a connection id', () async {
+      DialContext? seen;
+      final opts = ClickHouseOptions(
+        host: testHost,
+        port: testPort,
+        database: testDatabase,
+        username: testUser,
+        password: testPassword,
+        dialStrategy: (ctx) async {
+          seen = ctx;
+          return Socket.connect(ctx.host, ctx.port);
+        },
+      );
+      final conn = await ClickHouseConnection.connect(opts);
+      try {
+        expect(await conn.ping(), isTrue);
+      } finally {
+        await conn.close();
+      }
+      expect(seen, isNotNull);
+      expect(seen!.host, equals(testHost));
+      expect(seen!.port, equals(testPort));
+      // The full options object is handed through (so a strategy can inspect
+      // TLS/auth/etc.).
+      expect(seen!.options.username, equals(testUser));
+      expect(seen!.connId, isNonNegative);
+    });
+
+    test('connId increases across separately dialed connections', () async {
+      final ids = <int>[];
+      ClickHouseOptions opts() => ClickHouseOptions(
+            host: testHost,
+            port: testPort,
+            database: testDatabase,
+            username: testUser,
+            password: testPassword,
+            dialStrategy: (ctx) async {
+              ids.add(ctx.connId);
+              return Socket.connect(ctx.host, ctx.port);
+            },
+          );
+      final c1 = await ClickHouseConnection.connect(opts());
+      final c2 = await ClickHouseConnection.connect(opts());
+      await c1.close();
+      await c2.close();
+      expect(ids, hasLength(2));
+      expect(ids[1], greaterThan(ids[0]));
+    });
+
+    test('dialStrategy takes precedence over dial when both are set', () async {
+      var strategyUsed = false;
+      var plainDialUsed = false;
+      final conn = await ClickHouseConnection.connect(ClickHouseOptions(
+        host: testHost,
+        port: testPort,
+        database: testDatabase,
+        username: testUser,
+        password: testPassword,
+        dial: (h, p) async {
+          plainDialUsed = true;
+          return Socket.connect(h, p);
+        },
+        dialStrategy: (ctx) async {
+          strategyUsed = true;
+          return Socket.connect(ctx.host, ctx.port);
+        },
+      ));
+      try {
+        expect(await conn.ping(), isTrue);
+      } finally {
+        await conn.close();
+      }
+      expect(strategyUsed, isTrue);
+      expect(plainDialUsed, isFalse);
+    });
+  });
 }

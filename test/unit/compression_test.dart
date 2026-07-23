@@ -38,12 +38,13 @@ void main() {
       expect(decompressed, equals(src));
     });
 
-    test('ZSTD without registered codec throws', () {
+    test('ZSTD round-trips using the built-in codec (no registration)', () {
       final src = _payload();
-      expect(
-        () => writeCompressedFrame(CompressionMethod.zstd, src, <int>[]),
-        throwsStateError,
-      );
+      final out = <int>[];
+      writeCompressedFrame(CompressionMethod.zstd, src, out);
+      final (decompressed, _) =
+          readCompressedFrame(Uint8List.fromList(out), 0);
+      expect(decompressed, equals(src));
     });
 
     test('Brotli without registered codec throws', () {

@@ -20,8 +20,15 @@ const int _headerSize = 25; // 16 + 9
 // ── Frame I/O ─────────────────────────────────────────────────────────────────
 
 // writeLZ4Frame compresses [data] into a ClickHouse LZ4 frame and appends to [out].
-void writeLZ4Frame(Uint8List data, List<int> out) {
-  final compressed = lz4Compress(data);
+//
+// When [highCompression] is set, the LZ4HC encoder is used — it produces
+// byte-identical LZ4 block format (same 0x82 method byte, same decoder) but
+// searches a hash chain for the *longest* match, yielding a better ratio.
+// [level] scales the HC search depth (higher = slower, smaller output).
+void writeLZ4Frame(Uint8List data, List<int> out,
+    {bool highCompression = false, int level = 9}) {
+  final compressed =
+      highCompression ? lz4CompressHC(data, level: level) : lz4Compress(data);
   final compressedSize = compressed.length + _compressHeaderSize;
   final uncompressedSize = data.length;
 
@@ -253,4 +260,124 @@ int _hash4(Uint8List src, int offset) {
       ((src[offset + 3] & 0xFF) << 24);
   // Knuth multiplicative hash, then take top _hashBits
   return ((v * 0x9e3779b1) >>> (32 - _hashBits)) & (_hashSize - 1);
+}
+
+// ── LZ4HC block compressor ────────────────────────────────────────────────────
+//
+// High-compression variant: instead of the single-slot hash table used by
+// [lz4Compress] (which keeps only the most-recent position per hash and takes
+// the first match found), LZ4HC maintains a hash *chain* — a linked list of all
+// prior positions sharing a hash — and walks it to find the LONGEST match within
+// the 64 KiB window. The emitted block is standard LZ4 (identical wire format
+// and method byte), so any LZ4 decoder — including ClickHouse's — reads it back;
+// only the compression ratio improves.
+//
+// [level] bounds how many chain candidates are examined per position
+// (search depth = 1 << level), trading speed for ratio. Level 9 ≈ 512 probes.
+const int _lz4hcWindow = 65535; // max representable match offset
+
+Uint8List lz4CompressHC(Uint8List src, {int level = 9}) {
+  final n = src.length;
+  if (n == 0) return Uint8List(0);
+
+  final out = <int>[];
+  // head[hash] = most recent position with that hash; chain[pos] = previous
+  // position sharing pos's hash (older, i.e. a strictly smaller index).
+  final head = List<int>.filled(_hashSize, -1);
+  final chain = List<int>.filled(n, -1);
+  final maxAttempts = 1 << level.clamp(2, 16);
+
+  int literalStart = 0;
+  final limit = n - 5; // matches may not extend into the final 5 literal bytes
+
+  void insert(int pos) {
+    final h = _hash4(src, pos);
+    chain[pos] = head[h];
+    head[h] = pos;
+  }
+
+  void emit(int si, int matchOffset, int matchLen) {
+    final litLen = si - literalStart;
+    final tokenLL = litLen < 15 ? litLen : 15;
+    final tokenML = matchLen < 19 ? matchLen - 4 : 15;
+    out.add((tokenLL << 4) | tokenML);
+    if (litLen >= 15) {
+      var rem = litLen - 15;
+      while (rem >= 255) {
+        out.add(255);
+        rem -= 255;
+      }
+      out.add(rem);
+    }
+    out.addAll(src.sublist(literalStart, si));
+    out.add(matchOffset & 0xFF);
+    out.add((matchOffset >>> 8) & 0xFF);
+    if (matchLen - 4 >= 15) {
+      var rem = matchLen - 4 - 15;
+      while (rem >= 255) {
+        out.add(255);
+        rem -= 255;
+      }
+      out.add(rem);
+    }
+  }
+
+  int si = 0;
+  while (si < limit) {
+    final h = _hash4(src, si);
+    var cand = head[h];
+    var bestLen = 0;
+    var bestOffset = 0;
+    var attempts = maxAttempts;
+    while (cand >= 0 && attempts-- > 0) {
+      final off = si - cand;
+      // Chain positions strictly decrease, so `off` only grows — once it leaves
+      // the window every remaining candidate is even farther. Stop.
+      if (off > _lz4hcWindow) break;
+      if (src[cand] == src[si] &&
+          src[cand + 1] == src[si + 1] &&
+          src[cand + 2] == src[si + 2] &&
+          src[cand + 3] == src[si + 3]) {
+        var len = _minMatch;
+        while (si + len < limit && src[si + len] == src[cand + len]) {
+          len++;
+        }
+        if (len > bestLen) {
+          bestLen = len;
+          bestOffset = off;
+        }
+      }
+      cand = chain[cand];
+    }
+    insert(si);
+    if (bestLen >= _minMatch) {
+      emit(si, bestOffset, bestLen);
+      // Insert the interior positions of the match so later searches can
+      // reference substrings that start inside it.
+      final end = si + bestLen;
+      for (int k = si + 1; k < end && k < limit; k++) {
+        insert(k);
+      }
+      si = end;
+      literalStart = si;
+    } else {
+      si++;
+    }
+  }
+
+  // Trailing literals (LZ4 requires the final run to close the block).
+  final litLen = n - literalStart;
+  final tokenLL = litLen < 15 ? litLen : 15;
+  out.add(tokenLL << 4);
+  if (litLen >= 15) {
+    var rem = litLen - 15;
+    while (rem >= 255) {
+      out.add(255);
+      rem -= 255;
+    }
+    out.add(rem);
+  }
+  out.addAll(src.sublist(literalStart));
+
+  return Uint8List.fromList(out);
 }

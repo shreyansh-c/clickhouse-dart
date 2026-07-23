@@ -115,6 +115,8 @@ void main() {
         const ErrServerUnexpectedData(),
         const ErrUnsupportedServerRevision(),
         const BatchAbortedException(),
+        const ErrAcquireConnNoAddress(),
+        const QueryCancelledException(),
       ];
       for (final e in errors) {
         expect(e, isA<ClickHouseError>(), reason: '${e.runtimeType}');
@@ -145,6 +147,10 @@ void main() {
       expect(const ErrUnsupportedServerRevision().toString(),
           contains('unsupported server revision'));
       expect(const BatchAbortedException().toString(), contains('batch aborted'));
+      expect(const ErrAcquireConnNoAddress().toString(),
+          contains('no valid address'));
+      expect(const QueryCancelledException().toString(),
+          contains('query cancelled'));
     });
   });
 }

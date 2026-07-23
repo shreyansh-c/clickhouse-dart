@@ -70,6 +70,15 @@ class ErrConnectionClosed implements ClickHouseError {
   String toString() => 'clickhouse: connection is closed';
 }
 
+// Thrown by connect()/the pool when there is no usable address to dial — i.e.
+// no `addresses` were configured and `host` is blank. Mirrors clickhouse-go's
+// `ErrAcquireConnNoAddress`.
+class ErrAcquireConnNoAddress implements ClickHouseError {
+  const ErrAcquireConnNoAddress();
+  @override
+  String toString() => 'clickhouse: no valid address supplied';
+}
+
 // Batch sentinels extend StateError for backwards compat with code that
 // expects a [StateError]; matchers like `throwsStateError` keep working.
 class ErrBatchAlreadySent extends StateError implements ClickHouseError {
@@ -108,4 +117,14 @@ class BatchAbortedException implements ClickHouseError {
   const BatchAbortedException();
   @override
   String toString() => 'clickhouse: batch aborted';
+}
+
+// Thrown when an in-flight query/exec is aborted via an external cancellation
+// trigger (the `cancelTrigger` future passed to query()/exec()). The connection
+// is closed and must not be reused — this mirrors clickhouse-go closing the TCP
+// socket when the caller's context is cancelled.
+class QueryCancelledException implements ClickHouseError {
+  const QueryCancelledException();
+  @override
+  String toString() => 'clickhouse: query cancelled';
 }

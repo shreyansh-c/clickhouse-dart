@@ -10,7 +10,9 @@
 
 import 'column/column.dart';
 import 'errors.dart';
+import 'marshal.dart';
 import 'protocol/block.dart';
+import 'rows.dart';
 
 // Named wraps a value with a column name for name-based batch inserts.
 // Usage: batch.addRow([Named('id', 1), Named('name', 'Alice')]);
@@ -39,17 +41,18 @@ class BatchColumn {
 
   BatchColumn._(this._col, this._batch);
 
-  // Appends a single value to this column.
+  // Appends a single value to this column. A [ClickHouseValuer] is unwrapped to
+  // its column-native value first.
   void appendRow(Object? value) {
     if (_batch._sent) throw ErrBatchAlreadySent();
-    _col.addValue(value);
+    _col.addValue(unwrapClickHouseValue(value));
   }
 
   // Bulk-append a list of values to this column.
   void appendSlice(List<Object?> values) {
     if (_batch._sent) throw ErrBatchAlreadySent();
     for (final v in values) {
-      _col.addValue(v);
+      _col.addValue(unwrapClickHouseValue(v));
     }
   }
 
@@ -109,7 +112,7 @@ class ClickHouseBatch {
           'Expected ${_block.columns.length} column values, got ${values.length}');
     }
     for (int i = 0; i < values.length; i++) {
-      _block.columns[i].addValue(values[i]);
+      _block.columns[i].addValue(unwrapClickHouseValue(values[i]));
     }
   }
 
@@ -118,13 +121,40 @@ class ClickHouseBatch {
   void appendFromMap(Map<String, Object?> map) {
     if (_sent) throw ErrBatchAlreadySent();
     for (int i = 0; i < _block.columns.length; i++) {
-      _block.columns[i].addValue(map[columnNames[i]]);
+      _block.columns[i].addValue(unwrapClickHouseValue(map[columnNames[i]]));
     }
   }
 
   // Append a row from a typed object via a user-supplied toMap function.
   void appendStruct<T>(T obj, Map<String, Object?> Function(T) toMap) {
     appendFromMap(toMap(obj));
+  }
+
+  // Appends every remaining row of [source] into this batch, matching columns
+  // by position — the Dart analogue of clickhouse-go's experimental
+  // `Batch.Append(rows)` (`appendRowsBlocks`), i.e. a client-side
+  // `INSERT INTO dst SELECT ... FROM src`. The source query's projection must
+  // line up (count + order) with this batch's columns.
+  //
+  // [flushEvery] > 0 flushes the batch every N appended rows to bound memory on
+  // large copies (requires a flushable batch; a no-op otherwise). Returns the
+  // number of rows appended. The [source] is always fully drained and closed,
+  // even on error.
+  Future<int> appendRows(Rows source, {int flushEvery = 0}) async {
+    if (_sent) throw ErrBatchAlreadySent();
+    var n = 0;
+    try {
+      while (await source.next()) {
+        addRow(source.currentRow);
+        n++;
+        if (flushEvery > 0 && n % flushEvery == 0 && _flushFn != null) {
+          await flush();
+        }
+      }
+    } finally {
+      await source.close();
+    }
+    return n;
   }
 
   // Sends the accumulated rows to ClickHouse and releases the connection.

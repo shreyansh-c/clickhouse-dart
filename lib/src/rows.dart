@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:meta/meta.dart';
 
 import 'column/column.dart';
+import 'marshal.dart';
 import 'protocol/block.dart';
 
 // Structured column metadata returned by [Rows.columnTypes].
@@ -14,11 +15,16 @@ class ColumnType {
   final bool nullable;
   final int? precision;
   final int? scale;
+  // The Dart type this column's values decode to (e.g. `int`, `String`,
+  // `DateTime`; `Object?` for composites/nullable). Mirrors clickhouse-go's
+  // `ColumnType.ScanType()`.
+  final Type scanType;
 
   const ColumnType({
     required this.name,
     required this.databaseTypeName,
     required this.nullable,
+    this.scanType = Object,
     this.precision,
     this.scale,
   });
@@ -28,16 +34,18 @@ class ColumnType {
       name == other.name &&
       databaseTypeName == other.databaseTypeName &&
       nullable == other.nullable &&
+      scanType == other.scanType &&
       precision == other.precision &&
       scale == other.scale;
 
   @override
-  int get hashCode => Object.hash(name, databaseTypeName, nullable, precision, scale);
-
+  int get hashCode =>
+      Object.hash(name, databaseTypeName, nullable, scanType, precision, scale);
 
   @override
   String toString() =>
-      'ColumnType($name, $databaseTypeName, nullable=$nullable, p=$precision, s=$scale)';
+      'ColumnType($name, $databaseTypeName, nullable=$nullable, '
+      'scanType=$scanType, p=$precision, s=$scale)';
 }
 
 class Rows {
@@ -167,6 +175,18 @@ class Rows {
   T scanStruct<T>(T Function(Map<String, Object?> row) factory) =>
       factory(toMap());
 
+  /// Scans the value of column [col] into a [ClickHouseScannable] destination —
+  /// the read-side analogue of Go's `sql.Scanner` (`rows.Scan(&dest)`). The
+  /// destination absorbs the decoded value and is returned for chaining.
+  S scanInto<S extends ClickHouseScannable>(int col, S dest) {
+    dest.scanClickHouse(valueAt(col));
+    return dest;
+  }
+
+  /// [scanInto] by column name.
+  S scanIntoByName<S extends ClickHouseScannable>(String name, S dest) =>
+      scanInto(_indexOf(name), dest);
+
   void scan(List<Object?> dest) {
     if (dest.length != columnNames.length) {
       throw ArgumentError(
@@ -214,6 +234,7 @@ class Rows {
       name: name,
       databaseTypeName: t,
       nullable: nullable,
+      scanType: col.scanType,
       precision: precision,
       scale: scale,
     );

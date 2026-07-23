@@ -29,6 +29,34 @@ void main() {
     });
   });
 
+  // B3: Column.scanType reports the reified Dart value type (≈ Go ScanType()).
+  group('scanType', () {
+    test('scalar columns report their concrete Dart value type', () {
+      expect(columnFromType('Int32', 'c').scanType, equals(int));
+      expect(columnFromType('UInt64', 'c').scanType, equals(int));
+      expect(columnFromType('Float64', 'c').scanType, equals(double));
+      expect(columnFromType('String', 'c').scanType, equals(String));
+      expect(columnFromType('Bool', 'c').scanType, equals(bool));
+      expect(columnFromType('DateTime', 'c').scanType, equals(DateTime));
+      expect(columnFromType('Int128', 'c').scanType, equals(BigInt));
+    });
+
+    test('composite / nullable columns report Object? (nullable Object)', () {
+      // `Object?` reifies to the same Type as `Object` at runtime; assert the
+      // composites are NOT reported as a concrete scalar type.
+      for (final t in [
+        'Nullable(Int32)',
+        'Array(Int32)',
+        'Tuple(Int32, String)',
+        'Map(String, Int32)',
+      ]) {
+        final st = columnFromType(t, 'c').scanType;
+        expect(st, isNot(equals(int)), reason: t);
+        expect(st, isNot(equals(String)), reason: t);
+      }
+    });
+  });
+
   group('SharedVariant', () {
     test('registry resolves it to a String-backed column', () {
       final col = columnFromType('SharedVariant', 'col');
