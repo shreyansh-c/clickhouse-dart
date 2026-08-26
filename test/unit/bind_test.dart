@@ -13,6 +13,19 @@ void main() {
     test('int', () => expect(formatValue(42), equals('42')));
     test('negative int', () => expect(formatValue(-7), equals('-7')));
     test('double', () => expect(formatValue(3.14), equals('3.14')));
+    test('whole double keeps its decimal point (typed Float, not Int)',
+        () => expect(formatValue(1.0), equals('1.0')));
+    // Non-finite doubles have no bare SQL literal — Dart renders them as
+    // "NaN"/"Infinity", which the server rejects. Emit the CAST form
+    // ClickHouse accepts (mirrors clickhouse-go's formatFloat).
+    test('NaN → cast(\'nan\', Float64)',
+        () => expect(formatValue(double.nan), equals("cast('nan', 'Float64')")));
+    test('+Infinity → cast(\'inf\', Float64)',
+        () => expect(
+            formatValue(double.infinity), equals("cast('inf', 'Float64')")));
+    test('-Infinity → cast(\'-inf\', Float64)',
+        () => expect(formatValue(double.negativeInfinity),
+            equals("cast('-inf', 'Float64')")));
     test('string plain', () => expect(formatValue('hello'), equals("'hello'")));
     test('string with single quote', () {
       expect(formatValue("it's"), equals(r"'it\'s'"));

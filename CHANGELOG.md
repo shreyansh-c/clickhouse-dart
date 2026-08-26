@@ -4,10 +4,25 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## 0.2.1
+
+Correctness fixes for parameter and value binding, validated against
+ClickHouse 26.7.
+
+### Fixed
+- **Server-side query parameters now escape backslashes.** The `{name:Type}`
+  field dump escaped `'` but not `\`, so a value containing a backslash could
+  corrupt the server's quoted-string read or leave an unterminated string.
+  Backslashes are now escaped (`\` → `\\`, before `'` → `\'`), making the dump
+  lossless.
+- **Binding a `NaN`/`Infinity`/`-Infinity` `double` now produces valid SQL.**
+  These rendered as `NaN` / `Infinity`, which the server rejects; they now bind
+  as `cast('nan' | 'inf' | '-inf', 'Float64')`. Finite doubles are unchanged.
+
 ## 0.2.0
 
-Feature-parity release with the official Go driver on the native transport,
-validated against ClickHouse 26.6 (plus 24.3 / 25.1). Test coverage 94.7%.
+Broad feature release for the native transport, validated against ClickHouse
+26.6 (plus 24.3 / 25.1). Test coverage 94.7%.
 
 ### Added
 - **Native ZSTD compression** — a pure-Dart ZSTD codec is now built in for

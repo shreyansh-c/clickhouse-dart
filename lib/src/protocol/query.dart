@@ -136,8 +136,13 @@ void _encodeParameters(
   for (final entry in parameters.entries) {
     buf.writeString(entry.key);
     buf.writeUVarInt(0x02); // settingFlagCustom
-    // Field dump: string values wrapped in single quotes with escaping
-    final escaped = entry.value.replaceAll("'", "\\'");
+    // Field dump: string values wrapped in single quotes. Both backslashes and
+    // single quotes must be escaped (backslash first): the server reads the dump
+    // back with its quoted-string reader, where a bare backslash starts an escape
+    // sequence, so an unescaped one corrupts the value or makes it unparseable.
+    // Mirrors clickhouse-go's fieldDumpEscaper (Field::restoreFromDump).
+    final escaped =
+        entry.value.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
     buf.writeString("'$escaped'");
   }
 }
