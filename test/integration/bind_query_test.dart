@@ -43,6 +43,24 @@ void main() {
     expect(await scalar(bind('SELECT ?', ["it's"])), equals("it's"));
   });
 
+  test('finite double binds as a typed Float literal', () async {
+    // The bare literal 1.0 keeps its decimal point, so the server types it as
+    // Float, not Int. toFloat64 round-trips it exactly.
+    expect(await scalar(bind('SELECT toFloat64(?)', [1.0])), equals(1.0));
+    expect(await scalar(bind('SELECT ?', [3.5])), equals(3.5));
+  });
+
+  test('NaN / +Inf / -Inf bind via the CAST form the server accepts', () async {
+    // Regression: Dart renders these as "NaN"/"Infinity", which the server
+    // rejects as SQL literals. formatValue must emit cast('nan'|'inf'|'-inf').
+    final nan = await scalar(bind('SELECT ?', [double.nan]));
+    expect((nan as num).isNaN, isTrue);
+    expect(await scalar(bind('SELECT ?', [double.infinity])),
+        equals(double.infinity));
+    expect(await scalar(bind('SELECT ?', [double.negativeInfinity])),
+        equals(double.negativeInfinity));
+  });
+
   // ── A8: multi-row VALUES via a List<GroupSet> ───────────────────────────────
   group('multi-row VALUES (List<GroupSet>)', () {
     test('inserts several rows in one bound statement', () async {

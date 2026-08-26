@@ -104,7 +104,17 @@ String formatValue(Object? v) {
   if (v == null) return 'NULL';
   if (v is bool) return v ? '1' : '0';
   if (v is int) return v.toString();
-  if (v is double) return v.toString();
+  if (v is double) {
+    // Non-finite floats have no SQL literal form — Dart renders them as
+    // "NaN"/"Infinity"/"-Infinity", none of which the server parses. Emit the
+    // CAST form ClickHouse accepts (mirrors clickhouse-go's formatFloat). Finite
+    // doubles keep their `toString()`, which already carries a decimal point or
+    // exponent so the server types them as Float, not Int.
+    if (v.isNaN) return "cast('nan', 'Float64')";
+    if (v == double.infinity) return "cast('inf', 'Float64')";
+    if (v == double.negativeInfinity) return "cast('-inf', 'Float64')";
+    return v.toString();
+  }
   if (v is BigInt) return v.toString();
   if (v is DateTime) {
     final s = v.toUtc().toIso8601String().replaceFirst('T', ' ').split('.').first;

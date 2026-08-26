@@ -6,6 +6,7 @@ import 'package:clickhouse/src/protocol/buffer.dart';
 import 'package:clickhouse/src/protocol/city_hash.dart';
 import 'package:clickhouse/src/protocol/compression.dart';
 import 'package:clickhouse/src/protocol/constants.dart';
+import 'package:clickhouse/src/protocol/query.dart';
 import 'package:clickhouse/src/protocol/reader.dart';
 import 'package:clickhouse/src/protocol/table_columns.dart';
 import 'package:test/test.dart';
@@ -65,6 +66,35 @@ void main() {
       writeCompressedFrame(CompressionMethod.deflate, src, out);
       final (dec, _) = readCompressedFrame(Uint8List.fromList(out), 0);
       expect(dec, equals(src));
+    });
+  });
+
+  group('server-side query parameters (field dump)', () {
+    // Encode a ClientQuery with one parameter and return the raw bytes as a
+    // Latin-1 string so the length-prefixed field dump is searchable.
+    String encodedParams(Map<String, String> params) {
+      final buf = ClickHouseBuffer();
+      encodeQuery(
+        buf: buf,
+        queryId: '',
+        body: 'SELECT {p:String}',
+        revision: dbmsMinProtocolVersionWithParameters,
+        parameters: params,
+      );
+      return String.fromCharCodes(buf.bytes);
+    }
+
+    test('escapes both backslashes and single quotes (backslash first)', () {
+      // Regression for the field-dump escaper: a value with a backslash must
+      // survive the server's quoted-string reader (mirrors clickhouse-go's
+      // fieldDumpEscaper). Escaping only quotes would leave a bare `\` that the
+      // server reads as the start of an escape sequence.
+      final out = encodedParams({'p': r"a\b'c"});
+      expect(out, contains(r"'a\\b\'c'"));
+    });
+
+    test('a plain value is wrapped in single quotes unchanged', () {
+      expect(encodedParams({'p': 'hello'}), contains("'hello'"));
     });
   });
 
